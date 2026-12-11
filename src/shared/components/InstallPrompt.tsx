@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { isAdminPath } from "@/features/admin/config";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { IoClose, IoShareOutline } from "react-icons/io5";
 import { FiPlusSquare } from "react-icons/fi";
 
@@ -25,11 +26,34 @@ function isIOS() {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
-function isInstalled() {
+const INSTALLED_KEY = "likita24-installed";
+
+function isStandalone() {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
+}
+
+/** Remember on this browser that the app was installed, so a later visit in a normal tab doesn't offer it again. */
+function rememberInstalled() {
+  try {
+    localStorage.setItem(INSTALLED_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+function isInstalled() {
+  if (isStandalone()) {
+    rememberInstalled();
+    return true;
+  }
+  try {
+    return localStorage.getItem(INSTALLED_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 function recentlyDismissed() {
@@ -51,6 +75,7 @@ export default function InstallPrompt() {
   const [showIOSHelp, setShowIOSHelp] = useState(false);
   const [visible, setVisible] = useState(false);
   const { pathname } = useLocation();
+  const role = useAuthStore((s) => s.user?.role);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
@@ -61,6 +86,7 @@ export default function InstallPrompt() {
       setVisible(true);
     };
     const onInstalled = () => {
+      rememberInstalled();
       setVisible(false);
       setDeferred(null);
     };
@@ -102,9 +128,9 @@ export default function InstallPrompt() {
     else dismiss();
   };
 
-  // The installable app is for patients and doctors; never offer it on admin pages.
-  const isAdminPage = isAdminPath(pathname);
-  if (!visible || isAdminPage) return null;
+  // The installable app is for patients and doctors; never offer it on admin pages
+  // or to a signed-in admin (even if they wander onto the public pages).
+  if (!visible || isAdminPath(pathname) || role === 'admin') return null;
 
   return (
     <div

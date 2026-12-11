@@ -18,7 +18,7 @@ export function Section({
     children: ReactNode;
 }) {
     return (
-        <section id={id} className={`scroll-mt-14 py-10 sm:scroll-mt-16 sm:py-14 lg:py-20 ${className}`}>
+        <section id={id} className={`scroll-mt-16 py-10 sm:py-14 lg:scroll-mt-18 lg:py-20 ${className}`}>
             <Container className={containerClassName}>{children}</Container>
         </section>
     );

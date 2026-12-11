@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useCallback, type ReactNode } from 'react';
+import { toast } from 'react-hot-toast';
 import { io, type Socket } from 'socket.io-client';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import type { Message } from '@/types';
+import type { AppNotification } from '@/features/notifications/types';
 
 const SOCKET_URL = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v\d+$/, '');
 
@@ -11,9 +13,11 @@ const SOCKET_URL = (import.meta.env.VITE_API_URL as string).replace(/\/api\/v\d+
 
 type MessageListener = (msg: Message) => void;
 type SessionListener = (isOpen: boolean) => void;
+type NotificationListener = (n: AppNotification) => void;
 
 const messageListeners = new Set<MessageListener>();
 const sessionListeners = new Set<SessionListener>();
+const notificationListeners = new Set<NotificationListener>();
 let sharedSocket: Socket | null = null;
 let sharedToken: string | null = null;
 
@@ -29,6 +33,13 @@ function ensureSocket(token: string) {
 
     socket.on('newMessage', (msg: Message) => {
         messageListeners.forEach((l) => l(msg));
+    });
+    // Server-side rejections (e.g. messaging a doctor who isn't available)
+    socket.on('exception', (err: { message?: string }) => {
+        if (err?.message) toast.error(err.message, { id: 'socket-exception' });
+    });
+    socket.on('notification', (n: AppNotification) => {
+        notificationListeners.forEach((l) => l(n));
     });
     socket.on('sessionOpened', () => {
         sessionListeners.forEach((l) => l(true));
@@ -64,6 +75,7 @@ interface SocketContextValue {
     sendMessage: typeof sendMessage;
     onMessage: (listener: MessageListener) => () => void;
     onSessionChange: (listener: SessionListener) => () => void;
+    onNotification: (listener: NotificationListener) => () => void;
 }
 
 const SocketContext = createContext<SocketContextValue | null>(null);
@@ -89,8 +101,13 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         return () => { sessionListeners.delete(listener); };
     }, []);
 
+    const onNotification = useCallback((listener: NotificationListener) => {
+        notificationListeners.add(listener);
+        return () => { notificationListeners.delete(listener); };
+    }, []);
+
     return (
-        <SocketContext.Provider value={{ sendMessage, onMessage, onSessionChange }}>
+        <SocketContext.Provider value={{ sendMessage, onMessage, onSessionChange, onNotification }}>
             {children}
         </SocketContext.Provider>
     );

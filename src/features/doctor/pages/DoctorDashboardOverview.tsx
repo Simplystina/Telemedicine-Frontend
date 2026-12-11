@@ -25,10 +25,14 @@ const colorMap: Record<string, { bg: string; text: string; iconBg: string }> = {
 
 function DoctorDashboardOverview() {
     const { user } = useAuthStore();
-    const { data: apptData, isLoading } = useAppointments();
-    const { data: labResults = [], isLoading: labsLoading } = useLabResults();
-    const { data: profile } = useMyDoctorProfile();
-    const { data: availability = [] } = useMyAvailability();
+    const { data: profile, isLoading: profileLoading } = useMyDoctorProfile();
+    // Pending and suspended doctors get 403 on these, so only ask once approved.
+    const isVerified = profile?.status === 'verified';
+    const { data: apptData, isLoading: apptLoading } = useAppointments(undefined, { enabled: isVerified });
+    const { data: labResults = [], isLoading: labsQueryLoading } = useLabResults({ enabled: isVerified });
+    const { data: availability = [] } = useMyAvailability({ enabled: isVerified });
+    const isLoading = profileLoading || apptLoading;
+    const labsLoading = profileLoading || labsQueryLoading;
 
     const today = new Date().toISOString().slice(0, 10);
     const allAppointments = apptData?.appointments ?? [];

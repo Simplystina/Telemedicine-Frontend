@@ -1,3 +1,4 @@
+import axios from "axios";
 import { api } from "@/services/axios";
 import type { LoginCredentials, PatientRegisterPayload, DoctorRegisterPayload, User, AuthResponse, RegistrationResponse, ResendVerificationResponse, ForgotPasswordResponse, ResetPasswordData, ResetPasswordResponse } from "@/types";
 
@@ -5,6 +6,18 @@ export const authApi = {
     login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
         const { data } = await api.post<AuthResponse>('/auth/login', credentials);
         return data;
+    },
+
+    googleLogin: async (idToken: string): Promise<AuthResponse> => {
+        const { data } = await api.post<AuthResponse>('/auth/google', { idToken });
+        return data;
+    },
+
+    /** Ends all refresh sessions server-side. Raw axios + explicit token so it works after local state is cleared. */
+    logout: async (accessToken: string): Promise<void> => {
+        await axios.post(`${import.meta.env.VITE_API_URL}/auth/logout`, null, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        });
     },
 
     registerPatient: async (payload: PatientRegisterPayload): Promise<RegistrationResponse> => {

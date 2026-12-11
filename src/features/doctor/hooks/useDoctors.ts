@@ -42,6 +42,9 @@ export const useMyDoctorProfile = () => {
     return useQuery({
         queryKey: ['my-doctor-profile'],
         queryFn: () => doctorApi.getMyProfile(),
+        // An admin can change the status while the app is open, so keep it fresh.
+        staleTime: 60_000,
+        refetchOnWindowFocus: true,
     });
 };
 
@@ -57,10 +60,11 @@ export const useUpdateDoctorProfile = () => {
     });
 };
 
-export const useMyAvailability = () => {
+export const useMyAvailability = (options?: { enabled?: boolean }) => {
     return useQuery({
         queryKey: ['my-availability'],
         queryFn: () => doctorApi.getMyAvailability(),
+        enabled: options?.enabled ?? true,
     });
 };
 

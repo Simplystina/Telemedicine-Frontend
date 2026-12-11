@@ -4,6 +4,7 @@ import type {
     AdminPatient, AdminPatientsListResponse, AdminPatientsQueryParams,
     AdminAppointmentsListResponse, AdminAppointmentsQueryParams,
     Appointment, Specialty,
+    AuditLogEntry, AuditLogsListResponse, AuditLogsQueryParams,
 } from "@/types";
 
 export const adminApi = {
@@ -40,6 +41,16 @@ export const adminApi = {
     },
     activateUser: async (userId: string): Promise<void> => {
         await api.patch(`/admin/users/${userId}/activate`);
+    },
+
+    // ── Audit log ────────────────────────────────────────────────────────────
+    getAuditLogs: async (params?: AuditLogsQueryParams): Promise<AuditLogsListResponse> => {
+        const { data } = await api.get<AuditLogsListResponse>('/admin/audit-logs', { params });
+        return data;
+    },
+    getAuditLogById: async (id: string | number): Promise<AuditLogEntry> => {
+        const { data } = await api.get<AuditLogEntry>(`/admin/audit-logs/${id}`);
+        return data;
     },
 
     // ── Appointments ─────────────────────────────────────────────────────────

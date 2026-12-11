@@ -215,7 +215,7 @@ function DoctorPatientDetail() {
                                     const isPending = appt.status === 'confirmed' || appt.status === 'pending';
                                     return (
                                         <div key={appt.id} className="relative pl-16 group animate-fade-in-up" style={{ animationDelay: `${index * 80}ms` }}>
-                                            <div className={`absolute left-1 top-1 w-4 h-4 rounded-full border-4 border-white z-10 transition-transform group-hover:scale-125 ${appt.status === 'completed' ? 'bg-primary-500 shadow-[0_0_10px_rgba(99,106,232,0.4)]' : appt.status === 'cancelled' ? 'bg-neutral-300' : 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.4)]'}`} />
+                                            <div className={`absolute left-1 top-1 w-4 h-4 rounded-full border-4 border-white z-10 transition-transform group-hover:scale-125 ${appt.status === 'completed' ? 'bg-primary-500 shadow-[0_0_10px_rgba(96,125,255,0.4)]' : appt.status === 'cancelled' ? 'bg-neutral-300' : 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.4)]'}`} />
 
                                             <div className="space-y-4">
                                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

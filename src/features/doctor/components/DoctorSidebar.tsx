@@ -17,6 +17,8 @@ import {
     FiLock,
 } from "react-icons/fi";
 import Logo from "@assets/logo.png";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { displayName, initialsOf } from "@shared/utils/identity";
 
 const navItems = [
     { name: "Dashboard", path: "/doctor", icon: FiHome, end: true },
@@ -39,6 +41,8 @@ interface DoctorSidebarProps {
 function DoctorSidebar({ className = "hidden lg:flex sticky top-0", onClose }: DoctorSidebarProps) {
     const { logout } = useAuth();
     const { data: profile } = useMyDoctorProfile();
+    const authUser = useAuthStore((s) => s.user);
+    const name = displayName(profile, authUser);
     const isLocked = profile?.status !== undefined && profile.status !== 'verified';
 
     return (
@@ -58,11 +62,11 @@ function DoctorSidebar({ className = "hidden lg:flex sticky top-0", onClose }: D
             {/* Doctor Badge */}
             <div className="mx-4 mt-4 mb-1 px-3 py-2 bg-primary-50 border border-primary-100 rounded-xl flex items-center space-x-2">
                 <div className="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white font-bold font-archivo text-sm shrink-0">
-                    DM
+                    {initialsOf(name)}
                 </div>
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold font-poppins text-primary-900 truncate">Dr. Marcus Obi</p>
-                    <p className="text-[10px] font-poppins text-primary-600">Cardiologist</p>
+                    <p className="text-xs font-semibold font-poppins text-primary-900 truncate">{name ? `Dr. ${name}` : "Doctor"}</p>
+                    <p className="text-[10px] font-poppins text-primary-600">{profile?.specialty?.name ?? "Doctor"}</p>
                 </div>
             </div>
 

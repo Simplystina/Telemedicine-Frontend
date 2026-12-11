@@ -4,7 +4,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import {
     FiHome, FiUsers, FiActivity, FiShield, FiGrid,
-    FiBell, FiMenu, FiLogOut, FiCalendar,
+    FiBell, FiMenu, FiLogOut, FiCalendar, FiList,
 } from "react-icons/fi";
 import Logo from "@assets/logo.png";
 import { ADMIN_LOGIN_PATH } from "@/features/admin/config";
@@ -15,6 +15,7 @@ const navItems = [
     { name: "Patient Registry", path: "/admin/patients", icon: FiUsers },
     { name: "Appointments", path: "/admin/appointments", icon: FiCalendar },
     { name: "Specialties", path: "/admin/specialties", icon: FiGrid },
+    { name: "Audit Log", path: "/admin/audit-logs", icon: FiList },
     { name: "Platform Health", path: "/admin/health", icon: FiActivity },
 ];
 

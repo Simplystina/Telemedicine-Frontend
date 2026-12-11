@@ -8,9 +8,9 @@ type Props = {
 };
 
 const SignUpButton = ({ variant = "primary", className = "", children, to = "/auth/signup" }: Props) => {
-    const base = "inline-flex items-center justify-center h-11 px-4 rounded-md text-sm font-medium font-inter transition";
+    const base = "inline-flex items-center justify-center h-11 px-4 rounded-xl text-sm font-medium font-inter transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2";
     const variants = {
-        primary: "font-semibold bg-primary-500 text-white shadow-[0px_0px_2px_rgba(99,106,232,0.3),0px_2px_5px_rgba(99,106,232,0.3)] hover:bg-primary-600",
+        primary: "font-semibold bg-primary-500 text-white shadow-md shadow-primary-500/25 hover:-translate-y-0.5 hover:bg-primary-600",
         secondary: "bg-gray-100 text-gray-900 hover:bg-gray-200",
     };
     return (

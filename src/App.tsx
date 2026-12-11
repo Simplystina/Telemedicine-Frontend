@@ -12,6 +12,8 @@ import InstallPrompt from "@shared/components/InstallPrompt";
 import OfflineBanner from "@shared/components/OfflineBanner";
 import NotFoundPage from "@shared/components/NotFoundPage";
 import { ADMIN_LOGIN_PATH } from "@/features/admin/config";
+import DoctorStatusSync from "@/features/doctor/components/DoctorStatusSync";
+import NotificationsLive from "@/features/notifications/components/NotificationsLive";
 
 // Auth pages
 const Login               = lazy(() => import("@/features/auth/pages/LoginPage"));
@@ -49,7 +51,8 @@ const DoctorMessages         = lazy(() => import("@/features/doctor/pages/Doctor
 const DoctorAvailability     = lazy(() => import("@/features/doctor/pages/DoctorAvailability"));
 const DoctorEarnings         = lazy(() => import("@/features/doctor/pages/DoctorEarnings"));
 const DoctorProfile          = lazy(() => import("@/features/doctor/pages/DoctorProfile"));
-const DoctorNotifications    = lazy(() => import("@/features/doctor/pages/DoctorNotifications"));
+const NotificationsPage      = lazy(() => import("@/features/notifications/pages/NotificationsPage"));
+const OpenNotification       = lazy(() => import("@/features/notifications/pages/OpenNotificationPage"));
 const DoctorVideoCallRoom    = lazy(() => import("@/features/doctor/pages/DoctorVideoCallRoom"));
 const DoctorPendingNotes     = lazy(() => import("@/features/doctor/pages/DoctorPendingNotes"));
 const DoctorLabs             = lazy(() => import("@/features/doctor/pages/DoctorLabs"));
@@ -63,13 +66,14 @@ const AdminPatients         = lazy(() => import("@/features/admin/pages/AdminPat
 const AdminPatientDetail    = lazy(() => import("@/features/admin/pages/AdminPatientDetail"));
 const AdminAppointments     = lazy(() => import("@/features/admin/pages/AdminAppointments"));
 const AdminAppointmentDetail = lazy(() => import("@/features/admin/pages/AdminAppointmentDetail"));
+const AdminAuditLogs       = lazy(() => import("@/features/admin/pages/AdminAuditLogs"));
 const AdminSpecialties      = lazy(() => import("@/features/admin/pages/AdminSpecialties"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: (failureCount, error: any) => {
-        if (error?.response?.status === 401) return false;
+        if ([401, 403, 429].includes(error?.response?.status)) return false;
         return failureCount < 2;
       },
       refetchOnWindowFocus: false,
@@ -100,6 +104,8 @@ function App() {
           <Toaster position="top-right" />
           <OfflineBanner />
           {!isActive && <InstallPrompt />}
+          <NotificationsLive />
+          <DoctorStatusSync />
 
           {/* Global Video Call Overlay */}
           {isActive && activeCallId && (
@@ -120,6 +126,11 @@ function App() {
               <Route path="verify-email" element={<VerifyEmail />} />
               <Route path={ADMIN_LOGIN_PATH} element={<AdminLoginPage />} />
 
+              {/* Where push-notification taps land (needs a signed-in patient or doctor) */}
+              <Route element={<ProtectedRoute allowedRoles={['patient', 'doctor']} />}>
+                <Route path="/open-notification" element={<OpenNotification />} />
+              </Route>
+
               {/* Patient Routes */}
               <Route element={<ProtectedRoute allowedRoles={['patient']} />}>
                 <Route path="/patient" element={<DashboardLayout />}>
@@ -130,6 +141,7 @@ function App() {
                   <Route path="labs" element={<PatientLabs />} />
                   <Route path="messages" element={<Messages />} />
                   <Route path="subscription" element={<Subscription />} />
+                  <Route path="notifications" element={<NotificationsPage />} />
                   <Route path="settings" element={<PatientProfile />} />
                 </Route>
                 <Route path="/patient/call/:appointmentId" element={<CallInitializer />} />
@@ -140,7 +152,7 @@ function App() {
                 <Route path="/doctor" element={<DoctorDashboardLayout />}>
                   <Route index element={<DoctorDashboardOverview />} />
                   <Route path="profile" element={<DoctorProfile />} />
-                  <Route path="notifications" element={<DoctorNotifications />} />
+                  <Route path="notifications" element={<NotificationsPage />} />
                   <Route element={<DoctorVerifiedRoute />}>
                     <Route path="appointments" element={<DoctorAppointments />} />
                     <Route path="patients" element={<DoctorPatients />} />
@@ -169,6 +181,7 @@ function App() {
                   <Route path="appointments" element={<AdminAppointments />} />
                   <Route path="appointments/:appointmentId" element={<AdminAppointmentDetail />} />
                   <Route path="specialties" element={<AdminSpecialties />} />
+                  <Route path="audit-logs" element={<AdminAuditLogs />} />
                   <Route path="health" element={<div className="p-6 bg-white rounded-2xl border border-neutral-200 shadow-sm"><h1 className="text-2xl font-archivo font-bold text-neutral-900 mb-1">Platform Health</h1><p className="text-neutral-600 font-poppins text-sm">Real-time infrastructure monitoring.</p></div>} />
                 </Route>
               </Route>

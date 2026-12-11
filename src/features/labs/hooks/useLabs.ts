@@ -3,10 +3,11 @@ import { labApi } from "../api/labApi";
 import type { CreateLabResultData, UpdateLabResultData } from "@/types";
 import { toast } from "react-hot-toast";
 
-export const useLabResults = () => {
+export const useLabResults = (options?: { enabled?: boolean }) => {
     return useQuery({
         queryKey: ['lab-results'],
         queryFn: () => labApi.getLabResults(),
+        enabled: options?.enabled ?? true,
     });
 };
 

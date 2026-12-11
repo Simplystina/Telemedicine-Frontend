@@ -473,3 +473,39 @@ export interface MessageContact {
     lastMessageAt?: string;
     unreadCount: number;
 }
+
+// ── Admin audit log ──────────────────────────────────────────────────────────
+export type AuditOutcome = "success" | "failure" | "denied";
+
+export interface AuditLogEntry {
+    id: number | string;
+    createdAt: string;
+    actorUserId: number | null;
+    actorRole: string | null;
+    action: string;
+    entityType: string | null;
+    entityId: string | number | null;
+    outcome: AuditOutcome;
+    ip: string | null;
+    userAgent: string | null;
+    requestId: string | null;
+    metadata: ({ changes?: Record<string, { from: unknown; to: unknown }> } & Record<string, unknown>) | null;
+}
+
+export interface AuditLogsListResponse {
+    data: AuditLogEntry[];
+    meta: { total: number; page: number; limit: number; totalPages?: number };
+}
+
+export interface AuditLogsQueryParams {
+    action?: string;
+    actorUserId?: string;
+    entityType?: string;
+    entityId?: string;
+    outcome?: AuditOutcome;
+    requestId?: string;
+    from?: string;
+    to?: string;
+    page?: number;
+    limit?: number;
+}

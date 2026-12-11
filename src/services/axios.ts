@@ -1,5 +1,7 @@
 import axios from "axios";
+import { toast } from "react-hot-toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { ADMIN_LOGIN_PATH } from "@/features/admin/config";
 
 const BASE_URL = import.meta.env.VITE_API_URL as string;
 
@@ -23,10 +25,32 @@ function drainQueue(error: unknown, token: string | null) {
     waitQueue = [];
 }
 
+/** Refresh session is gone (reset, logout elsewhere, suspension): sign out locally and go to the right login page. */
+function forceSignOut() {
+    const wasAdmin = useAuthStore.getState().user?.role === "admin";
+    useAuthStore.getState().logout();
+    window.location.assign(wasAdmin ? ADMIN_LOGIN_PATH : "/auth/login");
+}
+
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
         const original = error.config;
+        const body = error.response?.data;
+
+        // Doctor approval status changed while the app was open: update the banner, no generic error toast.
+        if (error.response?.status === 403 && typeof body?.code === "string" && body.code.startsWith("DOCTOR_")) {
+            window.dispatchEvent(new CustomEvent("doctor-status", { detail: body.doctorStatus }));
+            error.handled = true;
+            return Promise.reject(error);
+        }
+
+        // Rate limited: tell the user once, never auto-retry.
+        if (error.response?.status === 429) {
+            toast.error("Too many attempts, try again in a minute.", { id: "rate-limit" });
+            error.handled = true;
+            return Promise.reject(error);
+        }
 
         // Only attempt refresh if we actually have a token (i.e. user was logged in)
         const hasToken = !!useAuthStore.getState().user?.token;
@@ -76,7 +100,9 @@ api.interceptors.response.use(
             return api(original);
         } catch (refreshError) {
             drainQueue(refreshError, null);
-            return Promise.reject(error); // surface original 401, don't force logout
+            // A 401 from refresh means the session is over everywhere: sign out.
+            if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) forceSignOut();
+            return Promise.reject(error);
         } finally {
             isRefreshing = false;
         }

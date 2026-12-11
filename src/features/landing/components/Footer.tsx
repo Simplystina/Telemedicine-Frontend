@@ -1,6 +1,5 @@
-import { Link } from "react-router-dom";
 import { FiMail, FiMapPin, FiPhone } from "react-icons/fi";
-import Logo from "@/assets/logo.png";
+import Logo from "@/shared/components/Logo";
 import { Container } from "./Section";
 import SignUpButton from "@/shared/components/SignUpBotton";
 
@@ -51,16 +50,7 @@ function Footer() {
 
                     {/* Brand */}
                     <div className="order-1 lg:order-2 lg:col-span-4">
-                        <Link
-                            to="/"
-                            aria-label="Likita24 home"
-                            className={`inline-flex min-h-11 items-center space-x-2 ${focusRing}`}
-                        >
-                            <img src={Logo} alt="" width="40" height="40" className="h-10 w-10" />
-                            <span className="font-archivo text-xl font-bold leading-5 text-white">
-                                Likita24
-                            </span>
-                        </Link>
+                        <Logo variant="dark" />
                         <p className="mt-4 max-w-xs text-sm leading-relaxed text-primary-100/70">
                             Quality healthcare at your fingertips. Verified doctors, secure consultations.
                         </p>

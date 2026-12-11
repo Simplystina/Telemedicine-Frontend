@@ -7,10 +7,11 @@ import type {
     UpdateAppointmentData,
 } from "@/types";
 
-export const useAppointments = (params?: AppointmentsQueryParams) => {
+export const useAppointments = (params?: AppointmentsQueryParams, options?: { enabled?: boolean }) => {
     return useQuery({
         queryKey: ['appointments', params],
         queryFn: () => appointmentApi.getAppointments(params),
+        enabled: options?.enabled ?? true,
     });
 };
 

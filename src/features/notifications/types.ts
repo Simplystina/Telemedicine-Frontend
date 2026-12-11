@@ -1,0 +1,21 @@
+export type NotificationType =
+    | 'appointment_booked'
+    | 'appointment_confirmed'
+    | 'appointment_cancelled'
+    | 'appointment_rescheduled'
+    | 'appointment_reminder_24h'
+    | 'appointment_reminder_1h'
+    | 'doctor_verified'
+    | 'doctor_suspended'
+    | 'doctor_pending';
+
+export interface AppNotification {
+    id: number;
+    userId: number;
+    type: NotificationType;
+    title: string;
+    body: string;
+    data: { appointmentId?: number; scheduledAt?: string; status?: string } | null;
+    readAt: string | null;
+    createdAt: string;
+}

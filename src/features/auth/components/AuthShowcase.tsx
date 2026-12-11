@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom';
 import { FiActivity, FiShield } from 'react-icons/fi';
-import Logo from '@assets/logo.png';
+import Logo from '@/shared/components/Logo';
 import AuthPatientImage from '@assets/AuthPatientImage.webp';
 
 /**
@@ -42,10 +41,7 @@ function AuthShowcase() {
 
                 {/* Content */}
                 <div className="relative z-10 flex h-full flex-col justify-between p-10 text-white">
-                    <Link to="/" className="inline-flex w-fit items-center gap-3" aria-label="Likita24 home">
-                        <img src={Logo} alt="" className="h-10 w-10" />
-                        <span className="font-archivo text-xl font-bold tracking-tight text-white">Likita24</span>
-                    </Link>
+                    <Logo variant="dark" className="w-fit" />
 
                     <div>
                         <h2 className="font-archivo text-4xl xl:text-[2.75rem] font-bold leading-[1.1] tracking-tight text-white">

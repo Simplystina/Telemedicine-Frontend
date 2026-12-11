@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import Logo from '@assets/logo.png';
+import Logo from '@/shared/components/Logo';
 import AuthShowcase from './AuthShowcase';
 
 interface AuthLayoutProps {
@@ -21,10 +20,7 @@ function AuthLayout({ children }: AuthLayoutProps) {
             <main className="flex items-center justify-center px-5 py-8 lg:px-12 lg:py-10">
                 <div className="w-full max-w-md space-y-6 animate-fade-in-up">
                     {/* Brand for small screens (the brand panel is hidden there) */}
-                    <Link to="/" className="flex w-fit items-center gap-2.5 lg:hidden" aria-label="Likita24 home">
-                        <img src={Logo} alt="" className="h-9 w-9" />
-                        <span className="font-archivo text-lg font-bold tracking-tight text-neutral-900">Likita24</span>
-                    </Link>
+                    <Logo size={36} className="lg:hidden" />
 
                     {children}
                 </div>

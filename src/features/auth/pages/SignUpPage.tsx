@@ -13,6 +13,8 @@ import AuthLayout from '../components/AuthLayout';
 import AuthHeader from '../components/AuthHeader';
 import AuthButton from '../components/AuthButton';
 import { AuthAlert } from '../components/AuthStatus';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+import { GOOGLE_CLIENT_ID } from '../google';
 
 function SignUpPage() {
     const { registerPatient, registerDoctor, isRegisteringPatient, isRegisteringDoctor, registerPatientError, registerDoctorError } = useAuth();
@@ -254,6 +256,18 @@ function SignUpPage() {
                     {selectedRole === 'doctor' ? 'Register' : 'Create account'}
                 </AuthButton>
             </form>
+
+            {/* Doctors need details Google doesn't provide, so Google sign-up is patient-only */}
+            {GOOGLE_CLIENT_ID && selectedRole === 'patient' && (
+                <>
+                    <div className="flex items-center gap-4" role="separator">
+                        <div className="h-px flex-1 bg-neutral-200" />
+                        <span className="font-poppins text-sm text-neutral-500">or</span>
+                        <div className="h-px flex-1 bg-neutral-200" />
+                    </div>
+                    <GoogleSignInButton />
+                </>
+            )}
 
             <p className="text-center font-poppins text-sm text-neutral-500">
                 Already have an account?{' '}

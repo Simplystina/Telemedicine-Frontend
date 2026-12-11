@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => ({
         scope: '/',
         display: 'standalone',
         background_color: '#ffffff',
-        theme_color: '#636AE8',
+        theme_color: '#607dff',
         categories: ['health', 'medical'],
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -47,8 +47,12 @@ export default defineConfig(({ mode }) => ({
           { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
-        // Only the app shell (JS/CSS/HTML/icons) is cached. API calls, sockets and
+      // Custom service worker (src/sw/sw.ts) so we can handle push notifications.
+      strategies: 'injectManifest',
+      srcDir: 'src/sw',
+      filename: 'sw.ts',
+      injectManifest: {
+        // Only the app shell (JS/CSS/HTML/icons) is precached. API calls, sockets and
         // video traffic always go to the network so patient data is never stale.
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         // Admin pages are for staff only; don't make every patient's phone download
@@ -56,20 +60,6 @@ export default defineConfig(({ mode }) => ({
         // (Matches the Admin* page chunks and the useAdmin hook chunk.)
         globIgnores: ['**/Admin*.js', '**/useAdmin-*.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/, /^\/socket\.io/],
-        cleanupOutdatedCaches: true,
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts',
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
       },
     }),
   ],

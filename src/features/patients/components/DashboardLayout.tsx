@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
+import PushOptIn from "@/features/notifications/components/PushOptIn";
 import Sidebar from "./Sidebar";
 import TopNavigation from "./TopNavigation";
 
@@ -34,6 +35,7 @@ function DashboardLayout() {
                 {/* Scrollable Page Content */}
                 <main className="flex-1 overflow-y-auto p-4 lg:p-8">
                     <div className="max-w-7xl mx-auto animate-fade-in-up">
+                        <PushOptIn />
                         <Outlet />
                     </div>
                 </main>

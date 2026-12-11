@@ -4,7 +4,7 @@ import { toast } from "react-hot-toast";
 import { adminApi } from "../api/adminApi";
 import { authApi } from "@/features/auth/api/authApi";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import type { LoginCredentials, AdminDoctorsQueryParams, AdminPatientsQueryParams, AdminAppointmentsQueryParams, DoctorStatus, AuthUser } from "@/types";
+import type { LoginCredentials, AdminDoctorsQueryParams, AdminPatientsQueryParams, AdminAppointmentsQueryParams, DoctorStatus, AuthUser, AuditLogsQueryParams } from "@/types";
 
 export const useAdminLogin = () => {
     const navigate = useNavigate();
@@ -183,5 +183,21 @@ export const useDeleteSpecialty = () => {
         onError: () => {
             toast.error('Failed to delete specialty.');
         },
+    });
+};
+
+export const useAdminAuditLogs = (params?: AuditLogsQueryParams) => {
+    return useQuery({
+        queryKey: ['admin', 'audit-logs', params],
+        queryFn: () => adminApi.getAuditLogs(params),
+        placeholderData: (prev) => prev,
+    });
+};
+
+export const useAdminAuditLog = (id: string | number | null) => {
+    return useQuery({
+        queryKey: ['admin', 'audit-log', id],
+        queryFn: () => adminApi.getAuditLogById(id!),
+        enabled: id !== null,
     });
 };

@@ -64,7 +64,7 @@ function ContactUs() {
                             <div
                                 className="absolute inset-0 opacity-10"
                                 style={{
-                                    backgroundImage: 'linear-gradient(#636AE8 1px, transparent 1px), linear-gradient(90deg, #636AE8 1px, transparent 1px)',
+                                    backgroundImage: 'linear-gradient(#607dff 1px, transparent 1px), linear-gradient(90deg, #607dff 1px, transparent 1px)',
                                     backgroundSize: '40px 40px',
                                 }}
                             />

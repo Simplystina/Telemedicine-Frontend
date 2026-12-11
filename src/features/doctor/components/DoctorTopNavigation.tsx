@@ -1,6 +1,13 @@
-import { FiMenu as FiMenuIcon, FiBell as FiBellIcon } from "react-icons/fi";
+import { FiMenu as FiMenuIcon } from "react-icons/fi";
+import { useMyDoctorProfile } from "@/features/doctor/hooks/useDoctors";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { displayName, initialsOf } from "@shared/utils/identity";
+import NotificationBell from "@/features/notifications/components/NotificationBell";
 
 function DoctorTopNavigation({ onMenuClick }: { onMenuClick: () => void }) {
+    const authUser = useAuthStore((s) => s.user);
+    const { data: profile } = useMyDoctorProfile();
+    const name = displayName(profile, authUser);
     return (
         <header className="h-16 bg-white border-b border-neutral-200 flex items-center justify-between px-4 lg:px-8 shrink-0 sticky top-0 z-20">
             {/* Mobile Menu Button */}
@@ -22,19 +29,16 @@ function DoctorTopNavigation({ onMenuClick }: { onMenuClick: () => void }) {
 
                 {/* Right side icons */}
                 <div className="flex items-center space-x-4">
-                    <button className="p-2 rounded-full text-neutral-600 hover:bg-neutral-100 relative">
-                        <FiBellIcon className="w-5 h-5" />
-                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-                    </button>
+                    <NotificationBell to="/doctor/notifications" />
 
                     {/* Doctor Avatar */}
                     <div className="flex items-center space-x-3 border-l border-neutral-200 pl-4 ml-2">
                         <div className="hidden md:block text-right">
-                            <p className="text-sm font-poppins font-semibold text-neutral-900">{}Dr. Marcus Obi</p>
+                            <p className="text-sm font-poppins font-semibold text-neutral-900">{name ? `Dr. ${name}` : "Doctor"}</p>
                             <p className="text-xs font-poppins text-primary-500">Doctor</p>
                         </div>
                         <div className="w-9 h-9 rounded-full bg-primary-500 flex items-center justify-center text-white font-bold font-poppins">
-                            MO
+                            {initialsOf(name)}
                         </div>
                     </div>
                 </div>
