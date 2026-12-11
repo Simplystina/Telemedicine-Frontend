@@ -7,6 +7,7 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { usePrescriptions } from "@/features/prescriptions/hooks/usePrescriptions";
 import { useLabResults } from "@/features/labs/hooks/useLabs";
 import { LabResultStatus } from "@/types";
+import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
 
 function formatDate(dateStr: string): string {
     return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', {
@@ -19,19 +20,6 @@ function to12h(time24: string): string {
     const period = h >= 12 ? 'PM' : 'AM';
     const h12 = h % 12 || 12;
     return `${h12.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')} ${period}`;
-}
-
-function canJoinCall(date: string, startTime: string): boolean {
-    try {
-        const normalizedDate = date.includes('T') ? date.split('T')[0] : date;
-        const normalizedTime = startTime.split(':').slice(0, 2).join(':');
-        const appointmentStart = new Date(`${normalizedDate}T${normalizedTime}:00`);
-        if (isNaN(appointmentStart.getTime())) return false;
-        const openAt = new Date(appointmentStart.getTime() - 10 * 60 * 1000);
-        return new Date() >= openAt;
-    } catch (e) {
-        return false;
-    }
 }
 
 function DashboardOverview() {
@@ -162,7 +150,7 @@ function DashboardOverview() {
                                         <button
                                             onClick={() => canJoinCall(nextAppointment.date, nextAppointment.startTime) && navigate(`/patient/call/${nextAppointment.id}`)}
                                             disabled={!canJoinCall(nextAppointment.date, nextAppointment.startTime)}
-                                            title={canJoinCall(nextAppointment.date, nextAppointment.startTime) ? undefined : "Available 10 minutes before the appointment"}
+                                            title={canJoinCall(nextAppointment.date, nextAppointment.startTime) ? undefined : CALL_NOT_YET_HINT}
                                             className="flex-1 bg-primary-500 hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-poppins font-semibold py-2.5 rounded-lg transition-colors flex items-center justify-center"
                                         >
                                             <FiVideo className="w-4 h-4 mr-2" />

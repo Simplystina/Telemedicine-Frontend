@@ -3,6 +3,7 @@ import {
     FiCalendar, FiUsers, FiMessageSquare,
     FiClock, FiVideo, FiCheckCircle, FiAlertCircle, FiActivity, FiShield
 } from "react-icons/fi";
+import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
 import { useAppointments } from "@/features/appointments/hooks/useAppointments";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useLabResults } from "@/features/labs/hooks/useLabs";
@@ -163,12 +164,23 @@ function DoctorDashboardOverview() {
                                                 }`}>
                                                 {appt.status === "confirmed" ? "Confirmed" : "Pending"}
                                             </span>
-                                            <Link
-                                                to={`/doctor/call/${appt.id}`}
-                                                className="p-2 rounded-lg bg-primary-50 text-primary-600 hover:bg-primary-100 transition-colors"
-                                            >
-                                                <FiVideo className="w-4 h-4" />
-                                            </Link>
+                                            {canJoinCall(appt.date, appt.startTime) ? (
+                                                <Link
+                                                    to={`/doctor/call/${appt.id}`}
+                                                    aria-label="Join call"
+                                                    className="p-2 rounded-lg bg-primary-50 text-primary-600 hover:bg-primary-100 transition-colors"
+                                                >
+                                                    <FiVideo className="w-4 h-4" />
+                                                </Link>
+                                            ) : (
+                                                <span
+                                                    title={CALL_NOT_YET_HINT}
+                                                    aria-disabled="true"
+                                                    className="p-2 rounded-lg bg-primary-50 text-primary-600 opacity-40 cursor-not-allowed"
+                                                >
+                                                    <FiVideo className="w-4 h-4" />
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                 );

@@ -4,57 +4,10 @@ import { isAdminPath } from "@/features/admin/config";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { IoClose, IoShareOutline } from "react-icons/io5";
 import { FiPlusSquare } from "react-icons/fi";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
+import { isMobileDevice, promptInstall, useInstallMode } from "@/shared/pwa/install";
 
 const DISMISS_KEY = "likita24-install-dismissed-at";
 const DISMISS_DAYS = 7;
-
-function isMobileDevice() {
-  const ua = navigator.userAgent;
-  const isPhoneOrTablet = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-  // iPadOS reports itself as a Mac; tell it apart by touch support.
-  const isIPadOS = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
-  return isPhoneOrTablet || isIPadOS;
-}
-
-function isIOS() {
-  const ua = navigator.userAgent;
-  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-}
-
-const INSTALLED_KEY = "likita24-installed";
-
-function isStandalone() {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
-/** Remember on this browser that the app was installed, so a later visit in a normal tab doesn't offer it again. */
-function rememberInstalled() {
-  try {
-    localStorage.setItem(INSTALLED_KEY, "1");
-  } catch {
-    /* ignore */
-  }
-}
-
-function isInstalled() {
-  if (isStandalone()) {
-    rememberInstalled();
-    return true;
-  }
-  try {
-    return localStorage.getItem(INSTALLED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 function recentlyDismissed() {
   try {
@@ -71,62 +24,35 @@ function recentlyDismissed() {
  * iOS/Safari: explains Share → Add to Home Screen (iOS has no install API).
  */
 export default function InstallPrompt() {
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showIOSHelp, setShowIOSHelp] = useState(false);
-  const [visible, setVisible] = useState(false);
+  const mode = useInstallMode();
+  const [dismissed, setDismissed] = useState(recentlyDismissed);
+  const [iosReady, setIosReady] = useState(false);
   const { pathname } = useLocation();
   const role = useAuthStore((s) => s.user?.role);
 
+  // iOS never offers a native prompt, so wait a few seconds before showing the instructions.
   useEffect(() => {
-    const onBeforeInstall = (e: Event) => {
-      // Always stop the browser's own mini-banner; we decide when to show ours.
-      e.preventDefault();
-      if (!isMobileDevice() || isInstalled() || recentlyDismissed()) return;
-      setDeferred(e as BeforeInstallPromptEvent);
-      setVisible(true);
-    };
-    const onInstalled = () => {
-      rememberInstalled();
-      setVisible(false);
-      setDeferred(null);
-    };
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    window.addEventListener("appinstalled", onInstalled);
-
-    // iOS never fires beforeinstallprompt, so show instructions directly.
-    let timer: number | undefined;
-    if (isIOS() && !isInstalled() && !recentlyDismissed()) {
-      timer = window.setTimeout(() => {
-        setShowIOSHelp(true);
-        setVisible(true);
-      }, 3000);
-    }
-
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("appinstalled", onInstalled);
-      if (timer) window.clearTimeout(timer);
-    };
-  }, []);
+    if (mode !== "ios") return;
+    const timer = window.setTimeout(() => setIosReady(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [mode]);
 
   const dismiss = () => {
-    setVisible(false);
+    setDismissed(true);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {
-      /* storage unavailable — banner will just reappear next visit */
+      /* storage unavailable: banner will just reappear next visit */
     }
   };
 
   const install = async () => {
-    if (!deferred) return;
-    await deferred.prompt();
-    const { outcome } = await deferred.userChoice;
-    setDeferred(null);
-    if (outcome === "accepted") setVisible(false);
-    else dismiss();
+    const outcome = await promptInstall();
+    if (outcome === "dismissed") dismiss();
   };
+
+  const showIOSHelp = mode === "ios";
+  const visible = !dismissed && isMobileDevice() && (mode === "native" || (mode === "ios" && iosReady));
 
   // The installable app is for patients and doctors; never offer it on admin pages
   // or to a signed-in admin (even if they wander onto the public pages).

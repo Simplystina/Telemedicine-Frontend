@@ -8,7 +8,7 @@ function DoctorDashboardLayout() {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     return (
-        <div className="flex h-screen bg-neutral-50 w-full overflow-hidden">
+        <div className="flex h-dvh bg-neutral-50 w-full overflow-hidden">
             {/* Desktop Sidebar */}
             <DoctorSidebar />
 

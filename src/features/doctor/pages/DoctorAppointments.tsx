@@ -8,8 +8,9 @@ import { useConsultationNotes } from "@/features/consultations/hooks/useConsulta
 import { useAppointmentPrescriptions } from "@/features/prescriptions/hooks/usePrescriptions";
 import { useAppointmentLabResults } from "@/features/labs/hooks/useLabs";
 import type { Appointment } from "@/types";
+import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
 
-type AppointmentStatus = "confirmed" | "pending" | "completed" | "cancelled";
+type AppointmentStatus = "confirmed" | "pending" | "completed" | "cancelled" | "expired";
 
 interface DisplayAppointment {
     id: string;
@@ -45,19 +46,6 @@ function addMinutes(time24: string, mins: number): string {
     return `${Math.floor(total / 60).toString().padStart(2, '0')}:${(total % 60).toString().padStart(2, '0')}`;
 }
 
-function canJoinCall(date: string, startTime: string): boolean {
-    try {
-        const normalizedDate = date.includes('T') ? date.split('T')[0] : date;
-        const normalizedTime = startTime.split(':').slice(0, 2).join(':');
-        const appointmentStart = new Date(`${normalizedDate}T${normalizedTime}:00`);
-        if (isNaN(appointmentStart.getTime())) return false;
-        const openAt = new Date(appointmentStart.getTime() - 10 * 60 * 1000);
-        return new Date() >= openAt;
-    } catch (e) {
-        return false;
-    }
-}
-
 function mapToDisplay(appt: Appointment): DisplayAppointment {
     const nameParts = [appt.patient?.firstName, appt.patient?.lastName].filter(Boolean);
     const patient = nameParts.join(' ') || 'Unknown Patient';
@@ -83,6 +71,7 @@ const statusStyles: Record<AppointmentStatus, string> = {
     pending: "bg-amber-50 text-amber-700",
     completed: "bg-blue-50 text-blue-700",
     cancelled: "bg-red-50 text-red-600",
+    expired: "bg-neutral-100 text-neutral-500",
 };
 
 const tabs: { label: string; value: string }[] = [
@@ -420,7 +409,7 @@ function DoctorAppointments() {
                                                 <button
                                                     onClick={() => canJoinCall(appt.rawDate, appt.rawStartTime) && navigate(`/doctor/call/${appt.id}`)}
                                                     disabled={!canJoinCall(appt.rawDate, appt.rawStartTime)}
-                                                    title={canJoinCall(appt.rawDate, appt.rawStartTime) ? undefined : "Available 10 minutes before the appointment"}
+                                                    title={canJoinCall(appt.rawDate, appt.rawStartTime) ? undefined : CALL_NOT_YET_HINT}
                                                     className="px-3 py-1.5 rounded-lg bg-primary-50 text-primary-600 border border-primary-200 hover:bg-primary-100 disabled:text-primary-400 disabled:border-primary-100 disabled:opacity-50 disabled:cursor-not-allowed font-poppins font-semibold text-xs transition-colors flex items-center gap-1.5"
                                                 >
                                                     <FiVideo className="w-3.5 h-3.5" /> Join Call

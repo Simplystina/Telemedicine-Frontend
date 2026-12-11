@@ -253,7 +253,7 @@ function VideoCallRoom() {
         <div className={`fixed z-100 transition-all duration-500 ease-in-out font-poppins shadow-2xl ${
             isMinimized
                 ? "bottom-6 right-6 w-80 h-60 rounded-3xl overflow-hidden border-2 border-primary-500/30 bg-neutral-900"
-                : "inset-0 bg-neutral-950 flex flex-col"
+                : "inset-x-0 top-0 h-dvh bg-neutral-950 flex flex-col"
         }`}>
 
             {/* Reconnecting overlay */}
@@ -353,7 +353,7 @@ function VideoCallRoom() {
 
             {/* Header */}
             {!isMinimized && (
-                <div className="flex items-center justify-between px-6 py-4 bg-neutral-900/80 backdrop-blur-sm shrink-0 z-10">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-neutral-900/80 backdrop-blur-sm shrink-0 z-10">
                     <div className="flex items-center gap-3">
                         <div className={`w-2 h-2 rounded-full ${phase === "in-call" ? "bg-green-400 animate-pulse" : phase === "connecting" ? "bg-yellow-400 animate-pulse" : "bg-neutral-500"}`} />
                         <span className="text-sm text-neutral-300">
@@ -407,7 +407,7 @@ function VideoCallRoom() {
                     )}
 
                     {!isMinimized && (
-                        <div className="absolute bottom-6 right-6 w-36 h-28 rounded-xl overflow-hidden border-2 border-neutral-700 shadow-2xl bg-neutral-800">
+                        <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 w-28 h-20 sm:w-36 sm:h-28 rounded-xl overflow-hidden border-2 border-neutral-700 shadow-2xl bg-neutral-800">
                             {camOn ? (
                                 <div ref={localVideoRef} className="w-full h-full" />
                             ) : (
@@ -429,7 +429,7 @@ function VideoCallRoom() {
                 </div>
 
                 {isChatOpen && !isMinimized && (
-                    <div className="w-72 bg-neutral-900 border-l border-neutral-800 flex flex-col shrink-0">
+                    <div className="absolute inset-y-0 right-0 z-20 w-full sm:static sm:w-72 bg-neutral-900 border-l border-neutral-800 flex flex-col shrink-0">
                         <div className="px-4 py-3 border-b border-neutral-800 flex items-center justify-between">
                             <span className="text-white font-semibold text-sm">In-call Chat</span>
                             <button onClick={() => setIsChatOpen(false)} className="text-neutral-400 hover:text-white text-xs">Close</button>
@@ -449,20 +449,20 @@ function VideoCallRoom() {
 
             {/* Controls — patient leaves (does not end the session) */}
             {!isMinimized && (
-                <div className="shrink-0 bg-neutral-900/90 backdrop-blur-sm border-t border-neutral-800 px-6 py-5 flex items-center justify-center gap-4">
-                    <button onClick={toggleMic} className={`p-3.5 rounded-full flex items-center justify-center transition-all ${micOn ? "bg-neutral-700 hover:bg-neutral-600" : "bg-red-600 hover:bg-red-700"} text-white`}>
+                <div className="shrink-0 bg-neutral-900/90 backdrop-blur-sm border-t border-neutral-800 px-3 sm:px-6 pt-4 sm:pt-5 flex items-center justify-center gap-2 sm:gap-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+                    <button onClick={toggleMic} className={`p-3 sm:p-3.5 rounded-full flex items-center justify-center transition-all ${micOn ? "bg-neutral-700 hover:bg-neutral-600" : "bg-red-600 hover:bg-red-700"} text-white`}>
                         {micOn ? <FiMic className="w-5 h-5" /> : <FiMicOff className="w-5 h-5" />}
                     </button>
-                    <button onClick={toggleCam} className={`p-3.5 rounded-full flex items-center justify-center transition-all ${camOn ? "bg-neutral-700 hover:bg-neutral-600" : "bg-red-600 hover:bg-red-700"} text-white`}>
+                    <button onClick={toggleCam} className={`p-3 sm:p-3.5 rounded-full flex items-center justify-center transition-all ${camOn ? "bg-neutral-700 hover:bg-neutral-600" : "bg-red-600 hover:bg-red-700"} text-white`}>
                         {camOn ? <FiVideo className="w-5 h-5" /> : <FiVideoOff className="w-5 h-5" />}
                     </button>
-                    <button onClick={handleLeave} className="px-8 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-full font-semibold flex items-center gap-2 transition-all shadow-lg shadow-red-900/40">
-                        <FiPhoneOff className="w-5 h-5" /> Leave Call
+                    <button onClick={handleLeave} aria-label="Leave call" className="px-5 sm:px-8 py-3 sm:py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-full font-semibold flex items-center gap-2 transition-all shadow-lg shadow-red-900/40">
+                        <FiPhoneOff className="w-5 h-5" /> <span className="max-[400px]:hidden">Leave Call</span>
                     </button>
-                    <button onClick={() => setIsChatOpen(v => !v)} className={`p-3.5 rounded-full flex items-center justify-center transition-all ${isChatOpen ? "bg-primary-600" : "bg-neutral-700 hover:bg-neutral-600"} text-white`}>
+                    <button onClick={() => setIsChatOpen(v => !v)} className={`p-3 sm:p-3.5 rounded-full flex items-center justify-center transition-all ${isChatOpen ? "bg-primary-600" : "bg-neutral-700 hover:bg-neutral-600"} text-white`}>
                         <FiMessageSquare className="w-5 h-5" />
                     </button>
-                    <button className="p-3.5 rounded-full bg-neutral-700 hover:bg-neutral-600 text-white flex items-center justify-center transition-all">
+                    <button className="p-3 sm:p-3.5 rounded-full bg-neutral-700 hover:bg-neutral-600 text-white flex items-center justify-center transition-all">
                         <FiUsers className="w-5 h-5" />
                     </button>
                 </div>

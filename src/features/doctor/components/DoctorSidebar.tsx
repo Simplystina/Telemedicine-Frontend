@@ -1,5 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import PushMenuItem from "@/features/notifications/components/PushMenuItem";
+import InstallMenuItem from "@/shared/components/InstallMenuItem";
 import { useMyDoctorProfile } from "@/features/doctor/hooks/useDoctors";
 import {
     FiHome,
@@ -46,7 +48,7 @@ function DoctorSidebar({ className = "hidden lg:flex sticky top-0", onClose }: D
     const isLocked = profile?.status !== undefined && profile.status !== 'verified';
 
     return (
-        <aside className={`w-64 h-full bg-white border-r border-neutral-200 flex-col shrink-0 ${className}`}>
+        <aside className={`w-64 h-dvh bg-white border-r border-neutral-200 flex-col shrink-0 ${className}`}>
             {/* Logo Area */}
             <div className="h-16 flex items-center px-6 border-b border-neutral-200 shrink-0">
                 <Link to="/" className="flex items-center space-x-2">
@@ -101,11 +103,13 @@ function DoctorSidebar({ className = "hidden lg:flex sticky top-0", onClose }: D
             </div>
 
             {/* Bottom Actions */}
-            <div className="p-4 border-t border-neutral-200 space-y-1 shrink-0">
+            <div className="p-4 border-t border-neutral-200 space-y-1 shrink-0" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
                 <button className="w-full flex items-center px-3 py-2.5 rounded-lg font-poppins text-xs md:text-sm font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors">
                     <FiSettings className="w-5 h-5 mr-3 shrink-0" />
                     Settings
                 </button>
+                <PushMenuItem />
+                <InstallMenuItem />
                 <button
                     onClick={() => logout()}
                     className="w-full flex items-center px-3 py-2.5 rounded-lg font-poppins text-xs md:text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"

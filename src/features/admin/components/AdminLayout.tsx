@@ -26,7 +26,7 @@ function AdminSidebar({ className = "hidden lg:flex sticky top-0", onClose }: { 
     const initials = [user?.firstName, user?.lastName].filter(Boolean).map(n => n![0]).join('').toUpperCase() || 'A';
 
     return (
-        <aside className={`w-64 h-screen bg-white border-r border-neutral-200 flex-col shrink-0 ${className}`}>
+        <aside className={`w-64 h-dvh bg-white border-r border-neutral-200 flex-col shrink-0 ${className}`}>
             {/* Logo Area */}
             <div className="h-16 flex items-center px-6 border-b border-neutral-200 shrink-0">
                 <div className="flex items-center space-x-2">
@@ -139,7 +139,7 @@ function AdminLayout() {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     return (
-        <div className="flex h-screen bg-neutral-50 w-full overflow-hidden">
+        <div className="flex h-dvh bg-neutral-50 w-full overflow-hidden">
             {/* Desktop Sidebar */}
             <AdminSidebar />
 

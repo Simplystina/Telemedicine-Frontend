@@ -7,6 +7,7 @@ import RescheduleModal, { type AppointmentToReschedule } from "../components/Res
 import BookAppointmentModal from "../components/BookAppointmentModal";
 import { useAppointments, useCancelAppointment } from "@/features/appointments/hooks/useAppointments";
 import type { Appointment } from "@/types";
+import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
 
 // ---- Display Shape ----
 interface DisplayAppointment {
@@ -35,30 +36,25 @@ function to12h(time24: string): string {
     return `${h12.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')} ${period}`;
 }
 
-function canJoinCall(date: string, startTime: string): boolean {
-    try {
-        // Normalize date to YYYY-MM-DD
-        const normalizedDate = date.includes('T') ? date.split('T')[0] : date;
-        // Normalize time to HH:mm (handle HH:mm:ss from backend)
-        const normalizedTime = startTime.split(':').slice(0, 2).join(':');
-        const appointmentStart = new Date(`${normalizedDate}T${normalizedTime}:00`);
-
-        if (isNaN(appointmentStart.getTime())) return false;
-
-        const openAt = new Date(appointmentStart.getTime() - 10 * 60 * 1000);
-        return new Date() >= openAt;
-    } catch (e) {
-        return false;
-    }
-}
-
 const STATUS_LABEL: Record<string, string> = {
     pending: 'Pending',
     confirmed: 'Confirmed',
     completed: 'Completed',
     cancelled: 'Cancelled',
     no_show: 'No Show',
+    expired: 'Expired',
+    rescheduled: 'Rescheduled',
 };
+
+// Past shows every status except the two that are still upcoming; the chips below narrow it down.
+const PAST_FILTERS: { label: string; value: string }[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Completed', value: 'completed' },
+    { label: 'Cancelled', value: 'cancelled' },
+    { label: 'No Show', value: 'no_show' },
+    { label: 'Expired', value: 'expired' },
+    { label: 'Rescheduled', value: 'rescheduled' },
+];
 
 function mapToDisplay(appt: Appointment): DisplayAppointment {
     const nameParts = [appt.doctor?.firstName, appt.doctor?.lastName].filter(Boolean);
@@ -136,6 +132,7 @@ function AppointmentMenu({
 function MyAppointments() {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+    const [pastFilter, setPastFilter] = useState("all");
     const [selectedSummary, setSelectedSummary] = useState<VisitSummary | null>(null);
     const [rescheduleAppointment, setRescheduleAppointment] = useState<AppointmentToReschedule | null>(null);
     const [rebookDoctor, setRebookDoctor] = useState<{ id: string; name: string; specialty: string } | null>(null);
@@ -150,9 +147,15 @@ function MyAppointments() {
         .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))
         .map(mapToDisplay);
 
-    const pastAppointments = all
-        .filter(a => a.status === 'completed' || a.status === 'cancelled' || a.status === 'no_show')
-        .sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime))
+    const pastRaw = all
+        .filter(a => a.status !== 'pending' && a.status !== 'confirmed')
+        .sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
+    const pastCounts = pastRaw.reduce<Record<string, number>>((acc, a) => {
+        acc[a.status] = (acc[a.status] ?? 0) + 1;
+        return acc;
+    }, {});
+    const pastAppointments = pastRaw
+        .filter(a => pastFilter === 'all' || a.status === pastFilter)
         .map(mapToDisplay);
 
     const appointmentsToShow = activeTab === "upcoming" ? upcomingAppointments : pastAppointments;
@@ -200,6 +203,28 @@ function MyAppointments() {
                 </button>
             </div>
 
+            {/* Past status filter */}
+            {activeTab === "past" && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter past appointments by status">
+                    {PAST_FILTERS.map(f => {
+                        const count = f.value === 'all' ? pastRaw.length : (pastCounts[f.value] ?? 0);
+                        const active = pastFilter === f.value;
+                        return (
+                            <button
+                                key={f.value}
+                                onClick={() => setPastFilter(f.value)}
+                                aria-pressed={active}
+                                className={`px-3.5 py-1.5 rounded-full border font-poppins text-xs font-semibold transition-colors ${active
+                                    ? "bg-primary-500 border-primary-500 text-white"
+                                    : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}
+                            >
+                                {f.label} <span className={active ? "text-white/80" : "text-neutral-400"}>{count}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+
             {/* Appointments List */}
             <div className="space-y-4">
                 {isLoading ? (
@@ -222,6 +247,8 @@ function MyAppointments() {
                                             appointment.status === 'Pending' ? 'bg-yellow-100 text-yellow-700' :
                                                 appointment.status === 'Completed' ? 'bg-blue-100 text-blue-700' :
                                                     appointment.status === 'No Show' ? 'bg-orange-100 text-orange-700' :
+                                                        appointment.status === 'Expired' ? 'bg-neutral-200 text-neutral-600' :
+                                                        appointment.status === 'Rescheduled' ? 'bg-purple-100 text-purple-700' :
                                                         'bg-neutral-100 text-neutral-600'
                                             }`}>
                                             {appointment.status === 'No Show' && appointment.noShowBy
@@ -242,9 +269,9 @@ function MyAppointments() {
                                 {activeTab === "upcoming" ? (
                                     <>
                                         <button
-                                            onClick={() => navigate(`/patient/call/${appointment.id}`)}
+                                            onClick={() => canJoinCall(appointment.rawDate, appointment.rawStartTime) && navigate(`/patient/call/${appointment.id}`)}
                                             disabled={!canJoinCall(appointment.rawDate, appointment.rawStartTime)}
-                                            title={canJoinCall(appointment.rawDate, appointment.rawStartTime) ? undefined : "Available 10 minutes before the appointment"}
+                                            title={canJoinCall(appointment.rawDate, appointment.rawStartTime) ? undefined : CALL_NOT_YET_HINT}
                                             className="flex-1 md:flex-none flex items-center justify-center bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-lg font-poppins font-semibold text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-primary-500">
                                             <FiVideo className="mr-2" /> Join Call
                                         </button>
@@ -275,7 +302,9 @@ function MyAppointments() {
                     ))
                 ) : (
                     <div className="text-center py-16 bg-white border border-neutral-200 rounded-2xl">
-                        <p className="text-neutral-500 font-poppins mb-2">You have no {activeTab} appointments.</p>
+                        <p className="text-neutral-500 font-poppins mb-2">{activeTab === 'past' && pastFilter !== 'all'
+                                ? `You have no ${STATUS_LABEL[pastFilter]?.toLowerCase() ?? pastFilter} appointments.`
+                                : `You have no ${activeTab} appointments.`}</p>
                         {activeTab === "upcoming" && (
                             <button className="text-primary-600 font-semibold font-poppins hover:text-primary-700">
                                 Find a Doctor to book one

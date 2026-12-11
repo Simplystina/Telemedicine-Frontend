@@ -5,6 +5,7 @@ import {
     FiFileText, FiActivity, FiHeart, FiDroplet, FiAlertCircle, FiCheckCircle,
     FiUploadCloud, FiUser
 } from "react-icons/fi";
+import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
 import ScheduleAppointmentModal from "../components/ScheduleAppointmentModal";
 import ConsultationNoteModal from "../components/ConsultationNoteModal";
 import { useAppointments } from "@/features/appointments/hooks/useAppointments";
@@ -32,6 +33,7 @@ function statusLabel(status: Appointment['status']): { label: string; className:
         case 'pending':   return { label: 'Pending', className: 'bg-amber-50 text-amber-600 border-amber-100' };
         case 'cancelled': return { label: 'Cancelled', className: 'bg-red-50 text-red-500 border-red-100' };
         case 'no_show':   return { label: 'No Show', className: 'bg-orange-50 text-orange-600 border-orange-100' };
+        case 'expired':   return { label: 'Expired', className: 'bg-neutral-100 text-neutral-500 border-neutral-200' };
         default:          return { label: 'Unknown', className: 'bg-neutral-50 text-neutral-500 border-neutral-200' };
     }
 }
@@ -114,8 +116,10 @@ function DoctorPatientDetail() {
                 <div className="flex items-center space-x-3">
                     {upcomingAppt && (
                         <button
-                            onClick={() => navigate(`/doctor/call/${upcomingAppt.id}`)}
-                            className="px-6 py-3 bg-primary-600 text-white rounded-2xl font-bold font-poppins text-sm shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center space-x-2"
+                            onClick={() => canJoinCall(upcomingAppt.date, upcomingAppt.startTime) && navigate(`/doctor/call/${upcomingAppt.id}`)}
+                            disabled={!canJoinCall(upcomingAppt.date, upcomingAppt.startTime)}
+                            title={canJoinCall(upcomingAppt.date, upcomingAppt.startTime) ? undefined : CALL_NOT_YET_HINT}
+                            className="px-6 py-3 bg-primary-600 text-white rounded-2xl font-bold font-poppins text-sm shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center space-x-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-primary-600"
                         >
                             <FiVideo className="w-4 h-4" />
                             <span>Join Call</span>

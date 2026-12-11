@@ -235,7 +235,7 @@ function DoctorVideoCallRoom() {
         <div className={`fixed z-50 transition-all duration-500 ease-in-out font-poppins shadow-2xl ${
             isMinimized
                 ? "bottom-6 right-6 w-80 h-60 rounded-3xl overflow-hidden border-2 border-primary-500/30 bg-neutral-900"
-                : "inset-0 bg-neutral-950 flex flex-col"
+                : "inset-x-0 top-0 h-dvh bg-neutral-950 flex flex-col"
         }`}>
 
             {/* Reconnecting overlay */}
@@ -290,7 +290,7 @@ function DoctorVideoCallRoom() {
 
             {/* Header */}
             {!isMinimized && (
-                <div className="flex items-center justify-between px-6 py-4 bg-neutral-900/80 backdrop-blur-sm shrink-0 z-10">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-neutral-900/80 backdrop-blur-sm shrink-0 z-10">
                     <div className="flex items-center gap-3">
                         <div className={`w-2 h-2 rounded-full ${phase === "in-call" ? "bg-green-400 animate-pulse" : "bg-neutral-500"}`} />
                         <span className="text-sm text-neutral-300">
@@ -322,7 +322,7 @@ function DoctorVideoCallRoom() {
                     )}
 
                     {!isMinimized && (
-                        <div className="absolute bottom-6 right-6 w-36 h-28 rounded-xl overflow-hidden border-2 border-neutral-700 shadow-2xl bg-neutral-800">
+                        <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 w-28 h-20 sm:w-36 sm:h-28 rounded-xl overflow-hidden border-2 border-neutral-700 shadow-2xl bg-neutral-800">
                             {camOn
                                 ? <div ref={localVideoRef} className="w-full h-full" />
                                 : <div className="w-full h-full bg-neutral-900 flex items-center justify-center"><FiVideoOff className="w-6 h-6 text-neutral-500" /></div>}
@@ -331,7 +331,7 @@ function DoctorVideoCallRoom() {
                 </div>
 
                 {activeTab && !isMinimized && (
-                    <div className="w-80 bg-neutral-900 border-l border-neutral-800 flex flex-col">
+                    <div className="absolute inset-y-0 right-0 z-20 w-full sm:static sm:w-80 bg-neutral-900 border-l border-neutral-800 flex flex-col shrink-0">
                         <div className="flex bg-neutral-950 border-b border-neutral-800">
                             <button className="flex-1 py-3 text-xs font-bold uppercase text-primary-400">Chat</button>
                             <button onClick={() => setActiveTab(null)} className="px-3 text-neutral-600 hover:text-white"><FiX className="w-4 h-4" /></button>
@@ -345,19 +345,19 @@ function DoctorVideoCallRoom() {
 
             {/* Controls — doctor only has End Call */}
             {!isMinimized && (
-                <div className="shrink-0 bg-neutral-900/90 backdrop-blur-sm border-t border-neutral-800 px-6 py-5 flex items-center justify-center gap-4">
-                    <button onClick={toggleMic} className={`p-3.5 rounded-full ${micOn ? "bg-neutral-700" : "bg-red-600"} text-white`}>
+                <div className="shrink-0 bg-neutral-900/90 backdrop-blur-sm border-t border-neutral-800 px-3 sm:px-6 pt-4 sm:pt-5 flex items-center justify-center gap-2 sm:gap-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+                    <button onClick={toggleMic} className={`p-3 sm:p-3.5 rounded-full ${micOn ? "bg-neutral-700" : "bg-red-600"} text-white`}>
                         {micOn ? <FiMic className="w-5 h-5" /> : <FiMicOff className="w-5 h-5" />}
                     </button>
-                    <button onClick={toggleCam} className={`p-3.5 rounded-full ${camOn ? "bg-neutral-700" : "bg-red-600"} text-white`}>
+                    <button onClick={toggleCam} className={`p-3 sm:p-3.5 rounded-full ${camOn ? "bg-neutral-700" : "bg-red-600"} text-white`}>
                         {camOn ? <FiVideo className="w-5 h-5" /> : <FiVideoOff className="w-5 h-5" />}
                     </button>
-                    <button onClick={handleEndCall} className="px-8 py-3.5 bg-red-600 text-white rounded-full font-semibold flex items-center gap-2">
-                        <FiPhoneOff className="w-5 h-5" /> End Call
+                    <button onClick={handleEndCall} aria-label="End call" className="px-5 sm:px-8 py-3 sm:py-3.5 bg-red-600 text-white rounded-full font-semibold flex items-center gap-2">
+                        <FiPhoneOff className="w-5 h-5" /> <span className="max-[400px]:hidden">End Call</span>
                     </button>
                     <button
                         onClick={() => setActiveTab(activeTab === 'chat' ? null : 'chat')}
-                        className={`p-3.5 rounded-full ${activeTab === 'chat' ? "bg-primary-600" : "bg-neutral-700"} text-white`}
+                        className={`p-3 sm:p-3.5 rounded-full ${activeTab === 'chat' ? "bg-primary-600" : "bg-neutral-700"} text-white`}
                     >
                         <FiMessageSquare className="w-5 h-5" />
                     </button>

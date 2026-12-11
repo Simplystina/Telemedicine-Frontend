@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { FiBell, FiCalendar, FiCheck, FiClock, FiXCircle } from 'react-icons/fi';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import PushSettingsRow from '../components/PushSettingsRow';
 import { useMarkAllRead, useMarkRead, useNotifications } from '../hooks';
 import type { AppNotification, NotificationType } from '../types';
 
@@ -69,6 +70,8 @@ export default function NotificationsPage() {
                     </button>
                 )}
             </div>
+
+            <PushSettingsRow />
 
             <div className="bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden">
                 {isLoading ? (

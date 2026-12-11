@@ -1,5 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import PushMenuItem from "@/features/notifications/components/PushMenuItem";
+import InstallMenuItem from "@/shared/components/InstallMenuItem";
 import {
     FiHome,
     FiSearch,
@@ -32,7 +34,7 @@ function Sidebar({ className = "hidden lg:flex sticky top-0", onClose }: Sidebar
     const { logout } = useAuth();
 
     return (
-        <aside className={`w-64 h-screen bg-white border-r border-neutral-200 flex-col shrink-0 ${className}`}>
+        <aside className={`w-64 h-dvh bg-white border-r border-neutral-200 flex-col shrink-0 ${className}`}>
             {/* Logo Area */}
             <div className="h-16 flex items-center px-6 border-b border-neutral-200 shrink-0">
 
@@ -74,7 +76,7 @@ function Sidebar({ className = "hidden lg:flex sticky top-0", onClose }: Sidebar
             </div>
 
             {/* Bottom Actions */}
-            <div className="p-4 border-t border-neutral-200 space-y-1 shrink-0">
+            <div className="p-4 border-t border-neutral-200 space-y-1 shrink-0" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
                 <NavLink
                     to="/patient/settings"
                     onClick={onClose}
@@ -88,6 +90,8 @@ function Sidebar({ className = "hidden lg:flex sticky top-0", onClose }: Sidebar
                     <FiSettings className="w-5 h-5 mr-3 shrink-0" />
                     Settings
                 </NavLink>
+                <PushMenuItem />
+                <InstallMenuItem />
                 <button
                     onClick={() => logout()}
                     className="w-full flex items-center px-3 py-2.5 rounded-lg font-poppins text-xs md:text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
