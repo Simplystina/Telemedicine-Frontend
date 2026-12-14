@@ -5,6 +5,7 @@ import BookAppointmentModal from "../components/BookAppointmentModal";
 import DoctorProfileModal, { type DoctorProfile, type PastVisit } from "../components/DoctorProfileModal";
 import { useDoctors, useSpecialties } from "@/features/doctor/hooks/useDoctors";
 import type { Doctor } from "@/types";
+import { SUBSCRIPTIONS_ENABLED } from "@/config/features";
 
 // -- Types --
 interface DoctorData extends DoctorProfile {
@@ -29,7 +30,7 @@ function mapDoctor(d: Doctor): DoctorData {
 
 function BrowseDoctors() {
     // ---- MOCK SUBSCRIPTION STATE ----
-    const isSubscribed: boolean = true;
+    const isSubscribed: boolean = !SUBSCRIPTIONS_ENABLED;
     const freeConsultationsRemaining: number = 0;
     // ---------------------------------
 

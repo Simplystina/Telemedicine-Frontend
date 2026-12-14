@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import PushMenuItem from "@/features/notifications/components/PushMenuItem";
+import { SUBSCRIPTIONS_ENABLED } from "@/config/features";
 import InstallMenuItem from "@/shared/components/InstallMenuItem";
 import {
     FiHome,
@@ -23,7 +24,7 @@ const navItems = [
     { name: "Lab Results", path: "/patient/labs", icon: FiActivity },
     { name: "Messages", path: "/patient/messages", icon: FiMessageSquare },
     { name: "Subscription", path: "/patient/subscription", icon: FiStar },
-];
+].filter((item) => SUBSCRIPTIONS_ENABLED || item.path !== "/patient/subscription");
 
 interface SidebarProps {
     className?: string;

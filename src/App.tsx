@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { SUBSCRIPTIONS_ENABLED } from "@/config/features";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 import { SocketProvider } from "@/features/messages/context/SocketContext";
@@ -140,7 +141,7 @@ function App() {
                   <Route path="records" element={<HealthRecords />} />
                   <Route path="labs" element={<PatientLabs />} />
                   <Route path="messages" element={<Messages />} />
-                  <Route path="subscription" element={<Subscription />} />
+                  <Route path="subscription" element={SUBSCRIPTIONS_ENABLED ? <Subscription /> : <Navigate to="/patient" replace />} />
                   <Route path="notifications" element={<NotificationsPage />} />
                   <Route path="settings" element={<PatientProfile />} />
                 </Route>

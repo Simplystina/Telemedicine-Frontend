@@ -8,6 +8,7 @@ import { usePrescriptions } from "@/features/prescriptions/hooks/usePrescription
 import { useLabResults } from "@/features/labs/hooks/useLabs";
 import { LabResultStatus } from "@/types";
 import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
+import { SUBSCRIPTIONS_ENABLED } from "@/config/features";
 
 function formatDate(dateStr: string): string {
     return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', {
@@ -25,7 +26,7 @@ function to12h(time24: string): string {
 function DashboardOverview() {
     const navigate = useNavigate();
     // ---- MOCK SUBSCRIPTION STATE ----
-    const isSubscribed: boolean = true;
+    const isSubscribed: boolean = !SUBSCRIPTIONS_ENABLED;
     const freeConsultationsRemaining: number = 1;
     // ---------------------------------
 

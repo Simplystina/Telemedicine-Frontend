@@ -15,12 +15,16 @@ import AuthButton from '../components/AuthButton';
 import { AuthAlert } from '../components/AuthStatus';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { GOOGLE_CLIENT_ID } from '../google';
+import { useResendVerification } from '../hooks/useResendVerification';
 
 function LoginPage() {
     const [role, setRole] = useState<'patient' | 'doctor'>('patient');
     const { login, isLoggingIn, loginError, logout } = useAuth();
     const user = useAuthStore((state) => state.user);
     const navigate = useNavigate();
+    // Set when the backend says the account's email is not verified yet (401).
+    const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+    const resend = useResendVerification();
 
     const {
         register,
@@ -36,12 +40,13 @@ function LoginPage() {
     });
 
     const onSubmit = async (data: LoginFormData) => {
+        setUnverifiedEmail(null);
         try {
             await login({ email: data.email, password: data.password });
         } catch (error: any) {
             const message: string = error?.response?.data?.message || error?.message || '';
-            if (message.toLowerCase().includes('verif')) {
-                navigate('/auth/resend-verification', { state: { email: data.email } });
+            if (error?.response?.status === 401 && message.toLowerCase().includes('not verified')) {
+                setUnverifiedEmail(data.email);
             }
         }
     };
@@ -97,7 +102,28 @@ function LoginPage() {
 
             <AuthHeader title="Welcome back" subtitle="Sign in to access your appointments, messages and records." />
 
-            {loginError && (
+            {unverifiedEmail && (
+                <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <p className="font-poppins text-sm font-medium text-amber-900">
+                        Your email is not verified yet. We usually send a link when you sign up, so check your inbox and spam folder.
+                    </p>
+                    {resend.result && (
+                        <p role="status" className={`font-poppins text-sm font-medium ${resend.result.kind === 'error' ? 'text-red-700' : 'text-green-800'}`}>
+                            {resend.result.message}
+                        </p>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => void resend.send(unverifiedEmail)}
+                        disabled={resend.isSending || resend.cooldown > 0}
+                        className="min-h-10 rounded-lg bg-amber-600 px-4 font-poppins text-sm font-semibold text-white transition-colors hover:bg-amber-700 disabled:opacity-60"
+                    >
+                        {resend.isSending ? 'Sending…' : resend.cooldown > 0 ? `Send again in ${resend.cooldown}s` : 'Resend verification email'}
+                    </button>
+                </div>
+            )}
+
+            {loginError && !unverifiedEmail && (
                 <div>
                     <AuthAlert>
                         {loginError.response?.data?.message || loginError.message || 'Login failed. Please check your credentials.'}
