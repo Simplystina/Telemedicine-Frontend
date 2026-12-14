@@ -509,3 +509,25 @@ export interface AuditLogsQueryParams {
     page?: number;
     limit?: number;
 }
+
+/** Cursor-paged appointment list: pass `nextCursor` back as `cursor` with the same status and sort. */
+export interface AppointmentsPage {
+    data: Appointment[];
+    nextCursor: string | null;
+}
+
+export interface AppointmentsPageParams {
+    /** One status or a comma-separated list, lowercase (e.g. "pending,confirmed" or "no_show"). */
+    status?: string;
+    sort?: 'asc' | 'desc';
+    limit?: number;
+    cursor?: string;
+    from?: string;
+    to?: string;
+}
+
+export interface AppointmentsSummary {
+    upcoming: number;
+    past: number;
+    next: Appointment | null;
+}

@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import VisitSummaryModal, { type VisitSummary } from "../components/VisitSummaryModal";
 import RescheduleModal, { type AppointmentToReschedule } from "../components/RescheduleModal";
 import BookAppointmentModal from "../components/BookAppointmentModal";
-import { useAppointments, useCancelAppointment } from "@/features/appointments/hooks/useAppointments";
+import { useAppointmentsInfinite, useAppointmentsSummary, useCancelAppointment } from "@/features/appointments/hooks/useAppointments";
 import type { Appointment } from "@/types";
 import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
 
@@ -46,15 +46,29 @@ const STATUS_LABEL: Record<string, string> = {
     rescheduled: 'Rescheduled',
 };
 
-// Past shows every status except the two that are still upcoming; the chips below narrow it down.
-const PAST_FILTERS: { label: string; value: string }[] = [
-    { label: 'All', value: 'all' },
-    { label: 'Completed', value: 'completed' },
-    { label: 'Cancelled', value: 'cancelled' },
-    { label: 'No Show', value: 'no_show' },
-    { label: 'Expired', value: 'expired' },
-    { label: 'Rescheduled', value: 'rescheduled' },
-];
+type Tab = "upcoming" | "past";
+
+// What each tab asks the server for. A chip narrows its tab to one of these statuses.
+const TAB_QUERY: Record<Tab, { status: string; sort: 'asc' | 'desc' }> = {
+    upcoming: { status: 'pending,confirmed,rescheduled', sort: 'asc' },
+    past: { status: 'completed,cancelled,no_show,expired', sort: 'desc' },
+};
+
+const TAB_CHIPS: Record<Tab, { label: string; value: string }[]> = {
+    upcoming: [
+        { label: 'All', value: 'all' },
+        { label: 'Pending', value: 'pending' },
+        { label: 'Confirmed', value: 'confirmed' },
+        { label: 'Rescheduled', value: 'rescheduled' },
+    ],
+    past: [
+        { label: 'All', value: 'all' },
+        { label: 'Completed', value: 'completed' },
+        { label: 'Cancelled', value: 'cancelled' },
+        { label: 'No Show', value: 'no_show' },
+        { label: 'Expired', value: 'expired' },
+    ],
+};
 
 function mapToDisplay(appt: Appointment): DisplayAppointment {
     const nameParts = [appt.doctor?.firstName, appt.doctor?.lastName].filter(Boolean);
@@ -131,34 +145,22 @@ function AppointmentMenu({
 // ---- Main Page ----
 function MyAppointments() {
     const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
-    const [pastFilter, setPastFilter] = useState("all");
+    const [activeTab, setActiveTab] = useState<Tab>("upcoming");
+    // Remembered per tab, so switching tabs never carries a chip over to a tab that does not have it.
+    const [chip, setChip] = useState<Record<Tab, string>>({ upcoming: "all", past: "all" });
     const [selectedSummary, setSelectedSummary] = useState<VisitSummary | null>(null);
     const [rescheduleAppointment, setRescheduleAppointment] = useState<AppointmentToReschedule | null>(null);
     const [rebookDoctor, setRebookDoctor] = useState<{ id: string; name: string; specialty: string } | null>(null);
 
-    const { data, isLoading } = useAppointments();
+    const statusFilter = chip[activeTab] === "all" ? TAB_QUERY[activeTab].status : chip[activeTab];
+    const { data, isLoading, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useAppointmentsInfinite({
+        status: statusFilter,
+        sort: TAB_QUERY[activeTab].sort,
+    });
+    const { data: summary } = useAppointmentsSummary();
     const { mutate: cancelAppointment } = useCancelAppointment();
 
-    const all = data?.appointments ?? [];
-
-    const upcomingAppointments = all
-        .filter(a => a.status === 'pending' || a.status === 'confirmed')
-        .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))
-        .map(mapToDisplay);
-
-    const pastRaw = all
-        .filter(a => a.status !== 'pending' && a.status !== 'confirmed')
-        .sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
-    const pastCounts = pastRaw.reduce<Record<string, number>>((acc, a) => {
-        acc[a.status] = (acc[a.status] ?? 0) + 1;
-        return acc;
-    }, {});
-    const pastAppointments = pastRaw
-        .filter(a => pastFilter === 'all' || a.status === pastFilter)
-        .map(mapToDisplay);
-
-    const appointmentsToShow = activeTab === "upcoming" ? upcomingAppointments : pastAppointments;
+    const appointmentsToShow = (data?.pages ?? []).flatMap(p => p.data).map(mapToDisplay);
 
     const handleCancel = (id: string) => cancelAppointment(id);
 
@@ -190,7 +192,7 @@ function MyAppointments() {
                         : "border-transparent text-neutral-500 hover:text-neutral-700"
                         }`}
                 >
-                    Upcoming
+                    Upcoming{summary ? ` (${summary.upcoming})` : ""}
                 </button>
                 <button
                     onClick={() => setActiveTab("past")}
@@ -199,31 +201,28 @@ function MyAppointments() {
                         : "border-transparent text-neutral-500 hover:text-neutral-700"
                         }`}
                 >
-                    Past
+                    Past{summary ? ` (${summary.past})` : ""}
                 </button>
             </div>
 
-            {/* Past status filter */}
-            {activeTab === "past" && (
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter past appointments by status">
-                    {PAST_FILTERS.map(f => {
-                        const count = f.value === 'all' ? pastRaw.length : (pastCounts[f.value] ?? 0);
-                        const active = pastFilter === f.value;
-                        return (
-                            <button
-                                key={f.value}
-                                onClick={() => setPastFilter(f.value)}
-                                aria-pressed={active}
-                                className={`px-3.5 py-1.5 rounded-full border font-poppins text-xs font-semibold transition-colors ${active
-                                    ? "bg-primary-500 border-primary-500 text-white"
-                                    : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}
-                            >
-                                {f.label} <span className={active ? "text-white/80" : "text-neutral-400"}>{count}</span>
-                            </button>
-                        );
-                    })}
-                </div>
-            )}
+            {/* Status filter for the current tab */}
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter appointments by status">
+                {TAB_CHIPS[activeTab].map(f => {
+                    const active = chip[activeTab] === f.value;
+                    return (
+                        <button
+                            key={f.value}
+                            onClick={() => setChip(c => ({ ...c, [activeTab]: f.value }))}
+                            aria-pressed={active}
+                            className={`px-3.5 py-1.5 rounded-full border font-poppins text-xs font-semibold transition-colors ${active
+                                ? "bg-primary-500 border-primary-500 text-white"
+                                : "bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50"}`}
+                        >
+                            {f.label}
+                        </button>
+                    );
+                })}
+            </div>
 
             {/* Appointments List */}
             <div className="space-y-4">
@@ -231,6 +230,13 @@ function MyAppointments() {
                     Array.from({ length: 3 }).map((_, i) => (
                         <div key={i} className="bg-white rounded-xl border border-neutral-200 shadow-sm p-5 h-28 animate-pulse" />
                     ))
+                ) : isError ? (
+                    <div className="text-center py-16 bg-white border border-neutral-200 rounded-2xl">
+                        <p className="text-neutral-500 font-poppins mb-2">Could not load your appointments.</p>
+                        <button onClick={() => refetch()} className="text-primary-600 font-semibold font-poppins hover:text-primary-700">
+                            Try again
+                        </button>
+                    </div>
                 ) : appointmentsToShow.length > 0 ? (
                     appointmentsToShow.map((appointment) => (
                         <div key={appointment.id} className="bg-white rounded-xl border border-neutral-200 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-md transition-shadow">
@@ -302,9 +308,10 @@ function MyAppointments() {
                     ))
                 ) : (
                     <div className="text-center py-16 bg-white border border-neutral-200 rounded-2xl">
-                        <p className="text-neutral-500 font-poppins mb-2">{activeTab === 'past' && pastFilter !== 'all'
-                                ? `You have no ${STATUS_LABEL[pastFilter]?.toLowerCase() ?? pastFilter} appointments.`
-                                : `You have no ${activeTab} appointments.`}</p>
+                        <p className="text-neutral-500 font-poppins mb-2">{chip[activeTab] !== 'all'
+                                ? `You have no ${STATUS_LABEL[chip[activeTab]]?.toLowerCase() ?? chip[activeTab]} appointments.`
+                                : `You have no ${activeTab} appointments.`}
+                        </p>
                         {activeTab === "upcoming" && (
                             <button className="text-primary-600 font-semibold font-poppins hover:text-primary-700">
                                 Find a Doctor to book one
@@ -313,6 +320,18 @@ function MyAppointments() {
                     </div>
                 )}
             </div>
+
+            {hasNextPage && !isLoading && (
+                <div className="flex justify-center">
+                    <button
+                        onClick={() => fetchNextPage()}
+                        disabled={isFetchingNextPage}
+                        className="px-6 py-2.5 rounded-xl border border-neutral-200 bg-white font-poppins text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
+                    >
+                        {isFetchingNextPage ? "Loading…" : "Load more"}
+                    </button>
+                </div>
+            )}
 
             {/* Visit Summary Modal */}
             <VisitSummaryModal

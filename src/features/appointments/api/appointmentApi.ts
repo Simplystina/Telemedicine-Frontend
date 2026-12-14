@@ -2,6 +2,9 @@ import { api } from "@/services/axios";
 import type {
     Appointment,
     AppointmentsListResponse,
+    AppointmentsPage,
+    AppointmentsPageParams,
+    AppointmentsSummary,
     AppointmentsQueryParams,
     BookAppointmentData,
     UpdateAppointmentData,
@@ -18,6 +21,17 @@ export const appointmentApi = {
 
     getAppointments: async (params?: AppointmentsQueryParams): Promise<AppointmentsListResponse> => {
         const { data } = await api.get<AppointmentsListResponse>('/appointments', { params });
+        return data;
+    },
+
+    /** Cursor-paged list (server-side status filter and sort). */
+    getAppointmentsPage: async (params: AppointmentsPageParams): Promise<AppointmentsPage> => {
+        const { data } = await api.get<AppointmentsPage & { appointments?: Appointment[] }>('/appointments', { params });
+        return { data: data.data ?? data.appointments ?? [], nextCursor: data.nextCursor ?? null };
+    },
+
+    getSummary: async (): Promise<AppointmentsSummary> => {
+        const { data } = await api.get<AppointmentsSummary>('/appointments/summary');
         return data;
     },
 

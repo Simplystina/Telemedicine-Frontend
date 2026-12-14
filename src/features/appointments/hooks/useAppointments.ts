@@ -1,7 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import { appointmentApi } from "../api/appointmentApi";
 import type {
+    AppointmentsPageParams,
     AppointmentsQueryParams,
     BookAppointmentData,
     UpdateAppointmentData,
@@ -12,6 +13,24 @@ export const useAppointments = (params?: AppointmentsQueryParams, options?: { en
         queryKey: ['appointments', params],
         queryFn: () => appointmentApi.getAppointments(params),
         enabled: options?.enabled ?? true,
+    });
+};
+
+/** Paged list for one tab/chip. A new status or sort starts again from the first page. */
+export const useAppointmentsInfinite = (params: Omit<AppointmentsPageParams, 'cursor'>, options?: { enabled?: boolean }) => {
+    return useInfiniteQuery({
+        queryKey: ['appointments', 'paged', params],
+        queryFn: ({ pageParam }) => appointmentApi.getAppointmentsPage({ limit: 20, ...params, cursor: pageParam }),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (last) => last.nextCursor ?? undefined,
+        enabled: options?.enabled ?? true,
+    });
+};
+
+export const useAppointmentsSummary = () => {
+    return useQuery({
+        queryKey: ['appointments', 'summary'],
+        queryFn: () => appointmentApi.getSummary(),
     });
 };
 
