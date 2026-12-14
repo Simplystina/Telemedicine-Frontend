@@ -14,6 +14,8 @@ import {
 } from "react-icons/fi";
 import { FaUserDoctor } from "react-icons/fa6";
 import { useAppointment } from "@/features/appointments/hooks/useAppointments";
+import CallBlocked from "@/features/consultations/components/CallBlocked";
+import { callBlockedMessage } from "@/features/consultations/callBlocked";
 import { useConsultationToken } from "@/features/consultations/hooks/useConsultations";
 import { useCallStore } from "../../consultations/store/useCallStore";
 
@@ -40,7 +42,8 @@ function VideoCallRoom() {
     const navigate = useNavigate();
 
     const { data: appointmentData } = useAppointment(appointmentId ?? '');
-    const { data: tokenData, refetch: refetchToken } = useConsultationToken(appointmentId ?? '');
+    const { data: tokenData, error: tokenError, refetch: refetchToken } = useConsultationToken(appointmentId ?? '');
+    const blockedMessage = callBlockedMessage(tokenError);
 
     const doctorFullName = [appointmentData?.doctor?.firstName, appointmentData?.doctor?.lastName].filter(Boolean).join(' ');
     const doctor = {
@@ -255,6 +258,10 @@ function VideoCallRoom() {
                 ? "bottom-6 right-6 w-80 h-60 rounded-3xl overflow-hidden border-2 border-primary-500/30 bg-neutral-900"
                 : "inset-x-0 top-0 h-dvh bg-neutral-950 flex flex-col"
         }`}>
+
+            {blockedMessage && !isMinimized && (
+                <CallBlocked message={blockedMessage} onBack={() => { endGlobalCall(); navigate("/patient/appointments"); }} />
+            )}
 
             {/* Reconnecting overlay */}
             {connectionStatus === "reconnecting" && (

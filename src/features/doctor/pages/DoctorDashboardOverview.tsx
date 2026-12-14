@@ -3,7 +3,8 @@ import {
     FiCalendar, FiUsers, FiMessageSquare,
     FiClock, FiVideo, FiCheckCircle, FiAlertCircle, FiActivity, FiShield
 } from "react-icons/fi";
-import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
+import { isCallOpen, callHint } from "@/shared/utils/callWindow";
+import { useNow } from "@/shared/hooks/useNow";
 import { useAppointments } from "@/features/appointments/hooks/useAppointments";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useLabResults } from "@/features/labs/hooks/useLabs";
@@ -25,13 +26,14 @@ const colorMap: Record<string, { bg: string; text: string; iconBg: string }> = {
 };
 
 function DoctorDashboardOverview() {
+    const now = useNow();
     const { user } = useAuthStore();
     const { data: profile, isLoading: profileLoading } = useMyDoctorProfile();
     // Pending and suspended doctors get 403 on these, so only ask once approved.
     const isVerified = profile?.status === 'verified';
     const { data: apptData, isLoading: apptLoading } = useAppointments(undefined, { enabled: isVerified });
     const { data: labResults = [], isLoading: labsQueryLoading } = useLabResults({ enabled: isVerified });
-    const { data: availability = [] } = useMyAvailability({ enabled: isVerified });
+    const { data: availability = [], isSuccess: availabilityLoaded } = useMyAvailability({ enabled: isVerified });
     const isLoading = profileLoading || apptLoading;
     const labsLoading = profileLoading || labsQueryLoading;
 
@@ -67,6 +69,24 @@ function DoctorDashboardOverview() {
                     Here's your practice overview for today.
                 </p>
             </div>
+
+            {/* No weekly hours: patients can't book this doctor until they are set */}
+            {isVerified && availabilityLoaded && availability.length === 0 && (
+                <div className="flex flex-wrap items-center gap-3 p-4 rounded-2xl border bg-primary-50 border-primary-200">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-primary-100">
+                        <FiClock className="w-5 h-5 text-primary-600" />
+                    </div>
+                    <div className="min-w-0 flex-1 basis-56">
+                        <p className="text-sm font-bold font-poppins text-primary-900">Set your weekly hours</p>
+                        <p className="text-xs font-poppins mt-0.5 text-primary-700">
+                            Patients can't book you until you set the days and times you work.
+                        </p>
+                    </div>
+                    <Link to="/doctor/availability" className="shrink-0 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-poppins text-sm font-semibold transition-colors">
+                        Set availability
+                    </Link>
+                </div>
+            )}
 
             {/* Account status banner */}
             {profile?.status && profile.status !== 'verified' && (
@@ -164,7 +184,7 @@ function DoctorDashboardOverview() {
                                                 }`}>
                                                 {appt.status === "confirmed" ? "Confirmed" : "Pending"}
                                             </span>
-                                            {canJoinCall(appt.date, appt.startTime) ? (
+                                            {isCallOpen(appt, now) ? (
                                                 <Link
                                                     to={`/doctor/call/${appt.id}`}
                                                     aria-label="Join call"
@@ -174,7 +194,7 @@ function DoctorDashboardOverview() {
                                                 </Link>
                                             ) : (
                                                 <span
-                                                    title={CALL_NOT_YET_HINT}
+                                                    title={callHint(appt, now)}
                                                     aria-disabled="true"
                                                     className="p-2 rounded-lg bg-primary-50 text-primary-600 opacity-40 cursor-not-allowed"
                                                 >

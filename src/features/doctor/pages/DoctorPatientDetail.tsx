@@ -5,7 +5,8 @@ import {
     FiFileText, FiActivity, FiHeart, FiDroplet, FiAlertCircle, FiCheckCircle,
     FiUploadCloud, FiUser
 } from "react-icons/fi";
-import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
+import { isCallOpen, callHint } from "@/shared/utils/callWindow";
+import { useNow } from "@/shared/hooks/useNow";
 import ScheduleAppointmentModal from "../components/ScheduleAppointmentModal";
 import ConsultationNoteModal from "../components/ConsultationNoteModal";
 import { useAppointments } from "@/features/appointments/hooks/useAppointments";
@@ -45,6 +46,7 @@ const vitals = [
 ];
 
 function DoctorPatientDetail() {
+    const now = useNow();
     const { patientId } = useParams<{ patientId: string }>();
     const navigate = useNavigate();
     const [isApptModalOpen, setIsApptModalOpen] = useState(false);
@@ -116,9 +118,9 @@ function DoctorPatientDetail() {
                 <div className="flex items-center space-x-3">
                     {upcomingAppt && (
                         <button
-                            onClick={() => canJoinCall(upcomingAppt.date, upcomingAppt.startTime) && navigate(`/doctor/call/${upcomingAppt.id}`)}
-                            disabled={!canJoinCall(upcomingAppt.date, upcomingAppt.startTime)}
-                            title={canJoinCall(upcomingAppt.date, upcomingAppt.startTime) ? undefined : CALL_NOT_YET_HINT}
+                            onClick={() => isCallOpen(upcomingAppt, now) && navigate(`/doctor/call/${upcomingAppt.id}`)}
+                            disabled={!isCallOpen(upcomingAppt, now)}
+                            title={isCallOpen(upcomingAppt, now) ? undefined : callHint(upcomingAppt, now)}
                             className="px-6 py-3 bg-primary-600 text-white rounded-2xl font-bold font-poppins text-sm shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center space-x-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:bg-primary-600"
                         >
                             <FiVideo className="w-4 h-4" />

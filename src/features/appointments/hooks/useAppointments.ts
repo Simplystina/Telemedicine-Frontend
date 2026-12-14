@@ -5,6 +5,7 @@ import type {
     AppointmentsPageParams,
     AppointmentsQueryParams,
     BookAppointmentData,
+    ScheduleForPatientData,
     UpdateAppointmentData,
 } from "@/types";
 
@@ -49,6 +50,16 @@ export const useBookAppointment = () => {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['appointments'] });
             toast.success('Appointment booked!');
+        },
+    });
+};
+
+export const useScheduleForPatient = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (payload: ScheduleForPatientData) => appointmentApi.scheduleForPatient(payload),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['appointments'] });
         },
     });
 };

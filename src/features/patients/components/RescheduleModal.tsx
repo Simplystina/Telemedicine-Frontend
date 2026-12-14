@@ -1,15 +1,21 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { FiX, FiClock, FiCalendar, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
 import { FaUserDoctor } from "react-icons/fa6";
 import FormDatePicker from "@/features/auth/components/FormDatePicker";
+import { SLOT_WINDOW_DAYS, useDoctorSlots } from "@/features/doctor/hooks/useDoctors";
+import SlotGrid from "@/shared/components/SlotGrid";
+import { apiErrorInfo, SLOT_REFRESH_CODES } from "@/shared/utils/apiError";
+import { addMinutes, toIsoDate } from "@/shared/utils/slots";
 import { useUpdateAppointment } from "@/features/appointments/hooks/useAppointments";
+import { toast } from "react-hot-toast";
 
 // ---- Types ----
 export interface AppointmentToReschedule {
     id: string;
+    doctorId: string;
     doctorName: string;
     specialty: string;
     date: string;
@@ -32,22 +38,6 @@ const rescheduleSchema = z.object({
 
 type RescheduleFormData = z.infer<typeof rescheduleSchema>;
 
-const AVAILABLE_TIMES = ["09:00 AM", "09:30 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:30 PM", "04:00 PM"];
-
-function to24h(time12: string): string {
-    const [timePart, period] = time12.split(' ');
-    let [hours, minutes] = timePart.split(':').map(Number);
-    if (period === 'PM' && hours !== 12) hours += 12;
-    if (period === 'AM' && hours === 12) hours = 0;
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-}
-
-function addMinutes(time24: string, mins: number): string {
-    const [h, m] = time24.split(':').map(Number);
-    const total = h * 60 + m + mins;
-    return `${Math.floor(total / 60).toString().padStart(2, '0')}:${(total % 60).toString().padStart(2, '0')}`;
-}
-
 function RescheduleModal({ isOpen, onClose, appointment }: RescheduleModalProps) {
     const { mutateAsync: updateAppointment, isPending: isSubmitting } = useUpdateAppointment();
     const [isSuccess, setIsSuccess] = useState(false);
@@ -64,6 +54,26 @@ function RescheduleModal({ isOpen, onClose, appointment }: RescheduleModalProps)
     });
 
     const selectedTime = watch("newTime");
+    const selectedDate = watch("newDate");
+
+    // Free slots come from the server. excludeAppointmentId makes this appointment's own slot show as free.
+    const { data: slotsData, isLoading: isLoadingAvail, refetch: refetchSlots } = useDoctorSlots(appointment?.doctorId ?? '', {
+        excludeAppointmentId: appointment?.id,
+        enabled: isOpen && !!appointment,
+    });
+    const slotsByDate = new Map((slotsData?.days ?? []).map(d => [d.date, d.slots]));
+    const workDates = new Set((slotsData?.days ?? []).filter(d => d.slots.length > 0).map(d => d.date));
+    const hasAvailability = workDates.size > 0;
+    const slotMinutes = slotsData?.slotMinutes ?? 30;
+    const lastBookableDate = new Date();
+    lastBookableDate.setDate(lastBookableDate.getDate() + SLOT_WINDOW_DAYS);
+    const currentTimeSlots = selectedDate ? slotsByDate.get(toIsoDate(selectedDate)) ?? [] : [];
+    const hasFreeSlot = currentTimeSlots.some(sl => sl.available);
+
+    // A new date means the previously picked time may not exist that day.
+    useEffect(() => {
+        setValue("newTime", "", { shouldValidate: false });
+    }, [selectedDate, setValue]);
 
     if (!isOpen || !appointment) return null;
 
@@ -74,19 +84,23 @@ function RescheduleModal({ isOpen, onClose, appointment }: RescheduleModalProps)
     };
 
     const onSubmit = async (data: RescheduleFormData) => {
-        const startTime = to24h(data.newTime);
-        const endTime = addMinutes(startTime, 30);
+        const startTime = data.newTime; // 24h, straight from the server's slot list
         try {
             await updateAppointment({
                 id: appointment.id,
-                date: (() => { const d = data.newDate; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })(),
+                date: toIsoDate(data.newDate),
                 startTime,
-                endTime,
+                endTime: addMinutes(startTime, slotMinutes),
             });
             setIsSuccess(true);
             setTimeout(() => handleClose(), 2500);
-        } catch {
-            // errors shown via toast
+        } catch (err: unknown) {
+            const { code, message } = apiErrorInfo(err);
+            toast.error(message ?? "Could not reschedule. Please try again.");
+            if (code && SLOT_REFRESH_CODES.includes(code)) {
+                setValue("newTime", "", { shouldValidate: false });
+                void refetchSlots();
+            }
         }
     };
 
@@ -165,34 +179,52 @@ function RescheduleModal({ isOpen, onClose, appointment }: RescheduleModalProps)
                                         selected={field.value ?? null}
                                         onChange={field.onChange}
                                         minDate={new Date()}
-                                        placeholderText="Pick a new appointment date"
+                                        maxDate={lastBookableDate}
+                                        filterDate={(date) => workDates.has(toIsoDate(date))}
+                                        disabled={!hasAvailability || isLoadingAvail}
+                                        placeholderText={
+                                            isLoadingAvail
+                                                ? "Loading availability…"
+                                                : hasAvailability
+                                                    ? "Pick an available date"
+                                                    : "No availability set"
+                                        }
                                         error={errors.newDate?.message}
                                     />
                                 )}
                             />
 
-                            {/* New Time Slot */}
-                            <div>
-                                <label className="block font-poppins text-sm font-semibold text-neutral-600 mb-2">New Time Slot</label>
-                                <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                                    {AVAILABLE_TIMES.map((time) => (
-                                        <button
-                                            type="button"
-                                            key={time}
-                                            onClick={() => setValue("newTime", time, { shouldValidate: true })}
-                                            className={`py-2 px-1 rounded-lg border font-medium text-xs flex items-center justify-center transition-colors ${selectedTime === time
-                                                    ? "bg-primary-50 text-primary-700 border-primary-500"
-                                                    : "bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300"
-                                                }`}
-                                        >
-                                            <FiClock className="mr-1 shrink-0" /> {time}
-                                        </button>
-                                    ))}
+                            {/* New Time Slot: only shown once a date is picked */}
+                            {!isLoadingAvail && !hasAvailability && (
+                                <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                                    <FiCalendar className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+                                    <p className="text-amber-800 text-sm font-poppins">
+                                        {appointment.doctorName} hasn't set their availability yet. Please check back later.
+                                    </p>
                                 </div>
-                                {errors.newTime && (
-                                    <p className="mt-1.5 text-sm text-red-600 font-poppins">{errors.newTime.message}</p>
-                                )}
-                            </div>
+                            )}
+                            {selectedDate && (
+                                <div>
+                                    <label className="block font-poppins text-sm font-semibold text-neutral-600 mb-2">New Time Slot</label>
+                                    {currentTimeSlots.length > 0 ? (
+                                        <SlotGrid
+                                            slots={currentTimeSlots}
+                                            selected={selectedTime}
+                                            onSelect={(t) => setValue("newTime", t, { shouldValidate: true })}
+                                        />
+                                    ) : (
+                                        <p className="text-neutral-400 text-sm py-2">No time slots for this day.</p>
+                                    )}
+                                    {currentTimeSlots.length > 0 && !hasFreeSlot && (
+                                        <p className="mt-2 text-sm text-amber-700 font-poppins">
+                                            No times left on this day. Please pick another day.
+                                        </p>
+                                    )}
+                                    {errors.newTime && (
+                                        <p className="mt-1.5 text-sm text-red-600 font-poppins">{errors.newTime.message}</p>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Reason (optional) */}
                             <div>
@@ -225,7 +257,7 @@ function RescheduleModal({ isOpen, onClose, appointment }: RescheduleModalProps)
                         <button
                             type="submit"
                             form="reschedule-form"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !hasAvailability}
                             className="flex-1 py-3 px-4 bg-primary-500 text-white rounded-xl font-poppins font-semibold hover:bg-primary-600 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                         >
                             {isSubmitting ? (

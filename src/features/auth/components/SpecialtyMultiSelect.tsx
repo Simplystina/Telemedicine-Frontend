@@ -11,7 +11,7 @@ interface SpecialtySelectProps {
 }
 
 function SpecialtySelect({ value, onChange, error, disabled, label = 'Specialty' }: SpecialtySelectProps) {
-    const { data: specialties = [], isLoading } = useSpecialties();
+    const { data: specialties = [], isLoading, isError, refetch, isFetching } = useSpecialties();
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
@@ -48,7 +48,7 @@ function SpecialtySelect({ value, onChange, error, disabled, label = 'Specialty'
                     } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                 >
                     <span className={selected ? 'text-neutral-900 font-medium' : 'text-neutral-400'}>
-                        {isLoading ? 'Loading specialties…' : selected?.name ?? 'Select a specialty'}
+                        {isLoading ? 'Loading specialties…' : isError ? 'Could not load specialties' : selected?.name ?? 'Select a specialty'}
                     </span>
                     <FiChevronDown
                         className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
@@ -85,6 +85,14 @@ function SpecialtySelect({ value, onChange, error, disabled, label = 'Specialty'
                     </div>
                 )}
             </div>
+            {isError && (
+                <p className="mt-1.5 font-poppins text-sm text-red-600">
+                    We couldn't load the specialty list.{' '}
+                    <button type="button" onClick={() => refetch()} disabled={isFetching} className="font-semibold underline disabled:opacity-60">
+                        {isFetching ? 'Trying again…' : 'Try again'}
+                    </button>
+                </p>
+            )}
             {error && <p className="mt-1.5 font-poppins text-sm text-red-500">{error}</p>}
         </div>
     );

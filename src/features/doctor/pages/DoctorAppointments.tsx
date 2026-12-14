@@ -8,7 +8,8 @@ import { useConsultationNotes } from "@/features/consultations/hooks/useConsulta
 import { useAppointmentPrescriptions } from "@/features/prescriptions/hooks/usePrescriptions";
 import { useAppointmentLabResults } from "@/features/labs/hooks/useLabs";
 import type { Appointment } from "@/types";
-import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
+import { isCallOpen, callHint } from "@/shared/utils/callWindow";
+import { useNow } from "@/shared/hooks/useNow";
 
 type AppointmentStatus = "confirmed" | "pending" | "completed" | "cancelled" | "expired";
 
@@ -20,6 +21,8 @@ interface DisplayAppointment {
     date: string;
     rawDate: string;
     rawStartTime: string;
+    opensAt?: string;
+    closesAt?: string;
     rawEndTime: string;
     time: string;
     status: AppointmentStatus;
@@ -58,6 +61,8 @@ function mapToDisplay(appt: Appointment): DisplayAppointment {
         date: formatDate(appt.date),
         rawDate: appt.date,
         rawStartTime: appt.startTime,
+        opensAt: appt.opensAt,
+        closesAt: appt.closesAt,
         rawEndTime: appt.endTime,
         time: `${to12h(appt.startTime)} – ${to12h(appt.endTime)}`,
         status: appt.status as AppointmentStatus,
@@ -242,6 +247,7 @@ function RescheduleModal({ appt, onClose, onConfirm, isPending }: {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 function DoctorAppointments() {
+    const nowMs = useNow();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState("all");
     const [search, setSearch] = useState("");
@@ -407,9 +413,9 @@ function DoctorAppointments() {
                                             </button>
                                             {appt.type === "video" && (
                                                 <button
-                                                    onClick={() => canJoinCall(appt.rawDate, appt.rawStartTime) && navigate(`/doctor/call/${appt.id}`)}
-                                                    disabled={!canJoinCall(appt.rawDate, appt.rawStartTime)}
-                                                    title={canJoinCall(appt.rawDate, appt.rawStartTime) ? undefined : CALL_NOT_YET_HINT}
+                                                    onClick={() => isCallOpen({ date: appt.rawDate, startTime: appt.rawStartTime, opensAt: appt.opensAt, closesAt: appt.closesAt }, nowMs) && navigate(`/doctor/call/${appt.id}`)}
+                                                    disabled={!isCallOpen({ date: appt.rawDate, startTime: appt.rawStartTime, opensAt: appt.opensAt, closesAt: appt.closesAt }, nowMs)}
+                                                    title={isCallOpen({ date: appt.rawDate, startTime: appt.rawStartTime, opensAt: appt.opensAt, closesAt: appt.closesAt }, nowMs) ? undefined : callHint({ date: appt.rawDate, startTime: appt.rawStartTime, opensAt: appt.opensAt, closesAt: appt.closesAt }, nowMs)}
                                                     className="px-3 py-1.5 rounded-lg bg-primary-50 text-primary-600 border border-primary-200 hover:bg-primary-100 disabled:text-primary-400 disabled:border-primary-100 disabled:opacity-50 disabled:cursor-not-allowed font-poppins font-semibold text-xs transition-colors flex items-center gap-1.5"
                                                 >
                                                     <FiVideo className="w-3.5 h-3.5" /> Join Call

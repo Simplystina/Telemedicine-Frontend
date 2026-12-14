@@ -18,7 +18,11 @@ export const useConsultationToken = (appointmentId: string) => {
         queryKey: ['consultation-token', appointmentId],
         queryFn: () => consultationApi.getSessionToken(appointmentId),
         enabled: !!appointmentId,
-        retry: 6,
+        // The session may still be starting (retry), but a refusal (not open yet, ended, not allowed) won't change.
+        retry: (count, error) => {
+            const status = (error as { response?: { status?: number } })?.response?.status;
+            return !(status === 401 || status === 403 || status === 409) && count < 6;
+        },
         retryDelay: 3000,
     });
 };

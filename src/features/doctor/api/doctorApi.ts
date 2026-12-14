@@ -7,6 +7,7 @@ import type {
     AvailabilitySlot,
     UpdateAvailabilityData,
     Specialty,
+    DoctorSlotsResponse,
 } from "@/types";
 
 export const doctorApi = {
@@ -43,6 +44,12 @@ export const doctorApi = {
 
     getDoctorAvailability: async (id: string): Promise<AvailabilitySlot[]> => {
         const { data } = await api.get<AvailabilitySlot[]>(`/doctors/${id}/availability`);
+        return data;
+    },
+
+    /** Free and taken slots for up to 31 days. Pass excludeAppointmentId when rescheduling so its own slot shows as free. */
+    getDoctorSlots: async (id: string, params: { from: string; to: string; excludeAppointmentId?: string; forPatientId?: string }): Promise<DoctorSlotsResponse> => {
+        const { data } = await api.get<DoctorSlotsResponse>(`/doctors/${id}/slots`, { params });
         return data;
     },
 

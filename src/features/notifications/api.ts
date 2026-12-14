@@ -4,8 +4,9 @@ import type { AppNotification } from './types';
 
 export const notificationsApi = {
     list: async (limit = 50): Promise<AppNotification[]> => {
-        const { data } = await api.get<AppNotification[]>('/notifications', { params: { limit } });
-        return data;
+        // Sending ?limit= switches the server to the paged shape { data, nextCursor }; the old shape was a plain array.
+        const { data } = await api.get<AppNotification[] | { data: AppNotification[] }>('/notifications', { params: { limit } });
+        return Array.isArray(data) ? data : data.data;
     },
     unreadCount: async (): Promise<number> => {
         const { data } = await api.get<{ count: number }>('/notifications/unread-count');

@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { FiX, FiClock, FiCalendar } from "react-icons/fi";
+import { FiX, FiCalendar } from "react-icons/fi";
 import { toast } from "react-hot-toast";
 import FormDatePicker from "@/features/auth/components/FormDatePicker";
 import { useBookAppointment } from "@/features/appointments/hooks/useAppointments";
-import { useDoctorAvailability } from "@/features/doctor/hooks/useDoctors";
-import type { AvailabilitySlot } from "@/types";
+import { SLOT_WINDOW_DAYS, useDoctorSlots } from "@/features/doctor/hooks/useDoctors";
+import SlotGrid from "@/shared/components/SlotGrid";
+import { apiErrorInfo, SLOT_REFRESH_CODES } from "@/shared/utils/apiError";
+import { addMinutes, toIsoDate } from "@/shared/utils/slots";
 
 // ---- Zod Schema ----
 const appointmentSchema = z.object({
@@ -34,54 +36,18 @@ interface BookAppointmentModalProps {
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-function to24h(time12: string): string {
-    const [timePart, period] = time12.split(' ');
-    let [hours, minutes] = timePart.split(':').map(Number);
-    if (period === 'PM' && hours !== 12) hours += 12;
-    if (period === 'AM' && hours === 12) hours = 0;
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-}
-
-function to12h(time24: string): string {
-    const [h, m] = time24.split(':').map(Number);
-    const period = h < 12 ? 'AM' : 'PM';
-    const h12 = h % 12 || 12;
-    return `${h12.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')} ${period}`;
-}
-
-function addMinutes(time24: string, mins: number): string {
-    const [h, m] = time24.split(':').map(Number);
-    const total = h * 60 + m + mins;
-    return `${Math.floor(total / 60).toString().padStart(2, '0')}:${(total % 60).toString().padStart(2, '0')}`;
-}
-
-function getSlotsForDay(slots: AvailabilitySlot[], dayOfWeek: number): string[] {
-    const seen = new Set<string>();
-    return slots
-        .filter(s => s.dayOfWeek === dayOfWeek)
-        .flatMap(s => {
-            const times: string[] = [];
-            let cur = s.startTime;
-            while (cur < s.endTime) {
-                times.push(to12h(cur));
-                cur = addMinutes(cur, 30);
-            }
-            return times;
-        })
-        .filter(t => {
-            if (seen.has(t)) return false;
-            seen.add(t);
-            return true;
-        });
-}
-
 function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalProps) {
     const { mutateAsync: bookAppointment, isPending: isSubmitting } = useBookAppointment();
     const [isSuccess, setIsSuccess] = useState(false);
 
-    const { data: availabilitySlots = [], isLoading: isLoadingAvail } = useDoctorAvailability(doctor?.id ?? '');
-    const hasAvailability = availabilitySlots.length > 0;
-    const availableDays = new Set(availabilitySlots.map(s => s.dayOfWeek));
+    // The server works out which slots are free (hours, existing bookings, lead time), in clinic time.
+    const { data: slotsData, isLoading: isLoadingAvail, refetch: refetchSlots } = useDoctorSlots(doctor?.id ?? '', { enabled: isOpen });
+    const slotsByDate = new Map((slotsData?.days ?? []).map(d => [d.date, d.slots]));
+    const workDates = new Set((slotsData?.days ?? []).filter(d => d.slots.length > 0).map(d => d.date));
+    const hasAvailability = workDates.size > 0;
+    const slotMinutes = slotsData?.slotMinutes ?? 30;
+    const lastBookableDate = new Date();
+    lastBookableDate.setDate(lastBookableDate.getDate() + SLOT_WINDOW_DAYS);
 
     const {
         handleSubmit,
@@ -98,7 +64,8 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
     const selectedDate = watch("date");
     const selectedTime = watch("time");
 
-    const currentTimeSlots = selectedDate ? getSlotsForDay(availabilitySlots, selectedDate.getDay()) : [];
+    const currentTimeSlots = selectedDate ? slotsByDate.get(toIsoDate(selectedDate)) ?? [] : [];
+    const hasFreeSlot = currentTimeSlots.some(sl => sl.available);
 
     // Reset time whenever the date changes
     useEffect(() => {
@@ -114,22 +81,26 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
     };
 
     const onSubmit = async (data: AppointmentFormData) => {
-        const startTime = to24h(data.time);
-        const endTime = addMinutes(startTime, 30);
+        const startTime = data.time; // already 24h, straight from the server's slot list
         try {
             await bookAppointment({
                 doctorId: doctor.id,
-                date: (() => { const d = data.date; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })(),
+                date: toIsoDate(data.date),
                 startTime,
-                endTime,
+                endTime: addMinutes(startTime, slotMinutes),
                 reason: data.reason,
                 type: 'video',
             });
             setIsSuccess(true);
             setTimeout(() => handleClose(), 2000);
-        } catch (err: any) {
-            const message = err?.response?.data?.message ?? "Failed to book appointment. Please try again.";
-            toast.error(message);
+        } catch (err: unknown) {
+            const { code, message } = apiErrorInfo(err);
+            toast.error(message ?? "Failed to book appointment. Please try again.");
+            if (code && SLOT_REFRESH_CODES.includes(code)) {
+                // Someone else got there first (or the time moved out of range): drop the pick and show fresh slots.
+                setValue("time", "", { shouldValidate: false });
+                void refetchSlots();
+            }
         }
     };
 
@@ -192,7 +163,8 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
                                                 field.onChange(date);
                                             }}
                                             minDate={new Date()}
-                                            filterDate={(date) => availableDays.has(date.getDay())}
+                                            maxDate={lastBookableDate}
+                                            filterDate={(date) => workDates.has(toIsoDate(date))}
                                             disabled={!hasAvailability || isLoadingAvail}
                                             placeholderText={
                                                 isLoadingAvail
@@ -224,23 +196,18 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
                                         Available Times — {DAY_NAMES[selectedDate.getDay()]}
                                     </label>
                                     {currentTimeSlots.length > 0 ? (
-                                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                                            {currentTimeSlots.map((time, i) => (
-                                                <button
-                                                    type="button"
-                                                    key={`${time}-${i}`}
-                                                    onClick={() => setValue("time", time, { shouldValidate: true })}
-                                                    className={`py-2 px-1 rounded-lg border font-medium text-xs sm:text-sm flex items-center justify-center transition-colors ${selectedTime === time
-                                                        ? "bg-primary-50 text-primary-700 border-primary-500"
-                                                        : "bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300"
-                                                        }`}
-                                                >
-                                                    <FiClock className="mr-1.5 shrink-0" /> {time}
-                                                </button>
-                                            ))}
-                                        </div>
+                                        <SlotGrid
+                                            slots={currentTimeSlots}
+                                            selected={selectedTime}
+                                            onSelect={(t) => setValue("time", t, { shouldValidate: true })}
+                                        />
                                     ) : (
                                         <p className="text-neutral-400 text-sm py-2">No time slots for this day.</p>
+                                    )}
+                                    {currentTimeSlots.length > 0 && !hasFreeSlot && (
+                                        <p className="mt-2 text-sm text-amber-700 font-poppins">
+                                            No times left on this day. Please pick another day.
+                                        </p>
                                     )}
                                     {errors.time && (
                                         <p className="mt-1.5 text-sm text-red-600 font-poppins">{errors.time.message}</p>

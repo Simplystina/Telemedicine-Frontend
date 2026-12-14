@@ -12,6 +12,8 @@ const typeConfig: Record<NotificationType, { icon: React.ElementType; color: str
     appointment_rescheduled: { icon: FiCalendar, color: 'text-amber-600', bg: 'bg-amber-50' },
     appointment_reminder_24h: { icon: FiClock, color: 'text-primary-600', bg: 'bg-primary-50' },
     appointment_reminder_1h: { icon: FiClock, color: 'text-amber-600', bg: 'bg-amber-50' },
+    appointment_expired: { icon: FiXCircle, color: 'text-neutral-500', bg: 'bg-neutral-100' },
+    appointment_scheduled_by_doctor: { icon: FiCalendar, color: 'text-primary-600', bg: 'bg-primary-50' },
     doctor_verified: { icon: FiCheck, color: 'text-green-600', bg: 'bg-green-50' },
     doctor_suspended: { icon: FiXCircle, color: 'text-red-600', bg: 'bg-red-50' },
     doctor_pending: { icon: FiClock, color: 'text-amber-600', bg: 'bg-amber-50' },

@@ -5,6 +5,8 @@ export type NotificationType =
     | 'appointment_rescheduled'
     | 'appointment_reminder_24h'
     | 'appointment_reminder_1h'
+    | 'appointment_expired'
+    | 'appointment_scheduled_by_doctor'
     | 'doctor_verified'
     | 'doctor_suspended'
     | 'doctor_pending';

@@ -7,6 +7,7 @@ import type {
     AppointmentsSummary,
     AppointmentsQueryParams,
     BookAppointmentData,
+    ScheduleForPatientData,
     UpdateAppointmentData,
 } from "@/types";
 
@@ -21,6 +22,15 @@ export const appointmentApi = {
 
     getAppointments: async (params?: AppointmentsQueryParams): Promise<AppointmentsListResponse> => {
         const { data } = await api.get<AppointmentsListResponse>('/appointments', { params });
+        return data;
+    },
+
+    /** Doctor creates an appointment for a patient (proposed contract: POST /appointments with patientId as a doctor). */
+    scheduleForPatient: async (payload: ScheduleForPatientData): Promise<Appointment> => {
+        const { data } = await api.post<Appointment>('/appointments', {
+            ...payload,
+            patientId: Number(payload.patientId),
+        });
         return data;
     },
 

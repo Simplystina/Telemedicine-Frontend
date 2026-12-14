@@ -202,6 +202,9 @@ export interface Appointment {
     type: ConsultationType;
     status: AppointmentStatus;
     noShowBy?: 'patient' | 'doctor' | null;
+    /** The call window, set by the server (ISO timestamps). The Join button follows these, not the device clock. */
+    opensAt?: string;
+    closesAt?: string;
     createdAt: string;
     doctor?: AppointmentDoctor;
     patient?: AppointmentPatient;
@@ -530,4 +533,35 @@ export interface AppointmentsSummary {
     upcoming: number;
     past: number;
     next: Appointment | null;
+}
+
+/** A doctor books a consultation for one of their own patients. */
+export interface ScheduleForPatientData {
+    patientId: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    reason?: string;
+    type: ConsultationType;
+}
+
+/** GET /doctors/:id/slots — free and taken 30-minute slots per day (clinic time). */
+export type SlotUnavailableReason = 'past' | 'too_soon' | 'booked' | 'patient_busy';
+
+export interface DoctorSlot {
+    startTime: string; // "09:00"
+    endTime: string;   // "09:30"
+    available: boolean;
+    reason?: SlotUnavailableReason;
+}
+
+export interface DoctorSlotsDay {
+    date: string; // YYYY-MM-DD
+    slots: DoctorSlot[]; // empty on a non-working day
+}
+
+export interface DoctorSlotsResponse {
+    doctorId: string;
+    slotMinutes: number;
+    days: DoctorSlotsDay[];
 }

@@ -20,6 +20,8 @@ import {
     useStartSession,
     useEndSession,
 } from "@/features/consultations/hooks/useConsultations";
+import CallBlocked from "@/features/consultations/components/CallBlocked";
+import { callBlockedMessage } from "@/features/consultations/callBlocked";
 import { useCallStore } from "@/features/consultations/store/useCallStore";
 
 const DEV_TOKEN = (import.meta.env.VITE_AGORA_TEMP_TOKEN as string)?.trim() || null;
@@ -45,9 +47,10 @@ function DoctorVideoCallRoom() {
     const navigate = useNavigate();
 
     const { data: appointmentData } = useAppointment(appointmentId ?? '');
-    const { data: tokenData, refetch: refetchToken } = useConsultationToken(appointmentId ?? '');
-    const { mutate: createSession } = useCreateSession();
-    const { mutate: startSession } = useStartSession();
+    const { data: tokenData, error: tokenError, refetch: refetchToken } = useConsultationToken(appointmentId ?? '');
+    const { mutate: createSession, error: createError } = useCreateSession();
+    const { mutate: startSession, error: startError } = useStartSession();
+    const blockedMessage = callBlockedMessage(tokenError, createError, startError);
     const { mutate: endSession } = useEndSession();
 
     const patientFullName = [appointmentData?.patient?.firstName, appointmentData?.patient?.lastName].filter(Boolean).join(' ');
@@ -237,6 +240,10 @@ function DoctorVideoCallRoom() {
                 ? "bottom-6 right-6 w-80 h-60 rounded-3xl overflow-hidden border-2 border-primary-500/30 bg-neutral-900"
                 : "inset-x-0 top-0 h-dvh bg-neutral-950 flex flex-col"
         }`}>
+
+            {blockedMessage && !isMinimized && (
+                <CallBlocked message={blockedMessage} onBack={() => { endGlobalCall(); navigate("/doctor/appointments"); }} />
+            )}
 
             {/* Reconnecting overlay */}
             {connectionStatus === "reconnecting" && (

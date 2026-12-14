@@ -2,12 +2,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { FiCalendar, FiVideo, FiFileText, FiMessageSquare, FiTrendingUp, FiClock, FiStar, FiActivity, FiMapPin } from "react-icons/fi";
 import { FaUserDoctor } from "react-icons/fa6";
 import { usePatientProfile } from "@/features/patients/hooks/usePatient";
-import { useAppointments } from "@/features/appointments/hooks/useAppointments";
+import { useAppointmentsSummary } from "@/features/appointments/hooks/useAppointments";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { usePrescriptions } from "@/features/prescriptions/hooks/usePrescriptions";
 import { useLabResults } from "@/features/labs/hooks/useLabs";
 import { LabResultStatus } from "@/types";
-import { canJoinCall, CALL_NOT_YET_HINT } from "@/shared/utils/callWindow";
+import { isCallOpen, callHint } from "@/shared/utils/callWindow";
+import { useNow } from "@/shared/hooks/useNow";
 import { SUBSCRIPTIONS_ENABLED } from "@/config/features";
 
 function formatDate(dateStr: string): string {
@@ -24,6 +25,7 @@ function to12h(time24: string): string {
 }
 
 function DashboardOverview() {
+    const now = useNow();
     const navigate = useNavigate();
     // ---- MOCK SUBSCRIPTION STATE ----
     const isSubscribed: boolean = !SUBSCRIPTIONS_ENABLED;
@@ -34,7 +36,7 @@ function DashboardOverview() {
     const authUser = useAuthStore(state => state.user);
     const displayName = [profile?.firstName ?? authUser?.firstName, profile?.lastName ?? authUser?.lastName].filter(Boolean).join(' ') || 'there';
 
-    const { data: apptData } = useAppointments();
+    const { data: summary } = useAppointmentsSummary();
     const { data: prescriptions = [], isLoading: isLoadingRx } = usePrescriptions();
     const { data: labResults = [], isLoading: isLoadingLabs } = useLabResults();
 
@@ -46,9 +48,8 @@ function DashboardOverview() {
         .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))
         .flatMap(rx => rx.medications)
         .slice(0, 3);
-    const nextAppointment = (apptData?.appointments ?? [])
-        .filter(a => a.status === 'confirmed' || a.status === 'pending')
-        .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime))[0];
+    // The server picks the soonest upcoming appointment that hasn't ended yet.
+    const nextAppointment = summary?.next ?? undefined;
 
     const nextDoctorName = nextAppointment
         ? (() => {
@@ -149,9 +150,9 @@ function DashboardOverview() {
                                     </div>
                                     <div className="mt-6 flex gap-3">
                                         <button
-                                            onClick={() => canJoinCall(nextAppointment.date, nextAppointment.startTime) && navigate(`/patient/call/${nextAppointment.id}`)}
-                                            disabled={!canJoinCall(nextAppointment.date, nextAppointment.startTime)}
-                                            title={canJoinCall(nextAppointment.date, nextAppointment.startTime) ? undefined : CALL_NOT_YET_HINT}
+                                            onClick={() => isCallOpen(nextAppointment, now) && navigate(`/patient/call/${nextAppointment.id}`)}
+                                            disabled={!isCallOpen(nextAppointment, now)}
+                                            title={isCallOpen(nextAppointment, now) ? undefined : callHint(nextAppointment, now)}
                                             className="flex-1 bg-primary-500 hover:bg-primary-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-poppins font-semibold py-2.5 rounded-lg transition-colors flex items-center justify-center"
                                         >
                                             <FiVideo className="w-4 h-4 mr-2" />
