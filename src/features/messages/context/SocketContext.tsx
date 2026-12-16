@@ -15,7 +15,40 @@ type MessageListener = (msg: Message) => void;
 type SessionListener = (isOpen: boolean) => void;
 type NotificationListener = (n: AppNotification) => void;
 
+/** Sent when the server refuses a message because the chat window is closed (CHAT_NOT_OPEN). */
+export interface ChatBlocked {
+    /** ISO time the chat opens, or null when there is no upcoming confirmed appointment. */
+    opensAt: string | null;
+    closesAt: string | null;
+    message?: string;
+}
+type ChatBlockedListener = (b: ChatBlocked) => void;
+
+interface SocketErrorInfo {
+    code?: string;
+    message?: string;
+    opensAt?: string | null;
+    closesAt?: string | null;
+}
+
+/** Gateways wrap the error differently; accept the fields at the top level or inside `message`/`response`. */
+function parseSocketError(err: unknown): SocketErrorInfo {
+    const pick = (o: unknown): SocketErrorInfo | undefined =>
+        o && typeof o === 'object' ? (o as SocketErrorInfo) : undefined;
+    const top = pick(err);
+    const nested = pick(top?.message) ?? pick((top as { response?: unknown } | undefined)?.response);
+    const source = nested?.code ? nested : top;
+    const rawMessage = nested?.message ?? top?.message;
+    return {
+        code: source?.code,
+        opensAt: source?.opensAt,
+        closesAt: source?.closesAt,
+        message: typeof rawMessage === 'string' ? rawMessage : undefined,
+    };
+}
+
 const messageListeners = new Set<MessageListener>();
+const chatBlockedListeners = new Set<ChatBlockedListener>();
 const sessionListeners = new Set<SessionListener>();
 const notificationListeners = new Set<NotificationListener>();
 let sharedSocket: Socket | null = null;
@@ -35,8 +68,14 @@ function ensureSocket(token: string) {
         messageListeners.forEach((l) => l(msg));
     });
     // Server-side rejections (e.g. messaging a doctor who isn't available)
-    socket.on('exception', (err: { message?: string }) => {
-        if (err?.message) toast.error(err.message, { id: 'socket-exception' });
+    socket.on('exception', (err: unknown) => {
+        const info = parseSocketError(err);
+        if (info.code === 'CHAT_NOT_OPEN') {
+            // The page shows "Chat opens at ..." in place of the message box, so no toast.
+            chatBlockedListeners.forEach((l) => l({ opensAt: info.opensAt ?? null, closesAt: info.closesAt ?? null, message: info.message }));
+            return;
+        }
+        if (info.message) toast.error(info.message, { id: 'socket-exception' });
     });
     socket.on('notification', (n: AppNotification) => {
         notificationListeners.forEach((l) => l(n));
@@ -76,6 +115,7 @@ interface SocketContextValue {
     onMessage: (listener: MessageListener) => () => void;
     onSessionChange: (listener: SessionListener) => () => void;
     onNotification: (listener: NotificationListener) => () => void;
+    onChatBlocked: (listener: ChatBlockedListener) => () => void;
 }
 
 const SocketContext = createContext<SocketContextValue | null>(null);
@@ -106,8 +146,13 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         return () => { notificationListeners.delete(listener); };
     }, []);
 
+    const onChatBlocked = useCallback((listener: ChatBlockedListener) => {
+        chatBlockedListeners.add(listener);
+        return () => { chatBlockedListeners.delete(listener); };
+    }, []);
+
     return (
-        <SocketContext.Provider value={{ sendMessage, onMessage, onSessionChange, onNotification }}>
+        <SocketContext.Provider value={{ sendMessage, onMessage, onSessionChange, onNotification, onChatBlocked }}>
             {children}
         </SocketContext.Provider>
     );

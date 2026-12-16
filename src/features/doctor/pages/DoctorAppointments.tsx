@@ -10,6 +10,7 @@ import { useAppointmentLabResults } from "@/features/labs/hooks/useLabs";
 import type { Appointment } from "@/types";
 import { isCallOpen, callHint } from "@/shared/utils/callWindow";
 import { useNow } from "@/shared/hooks/useNow";
+import { doctorConfirmHint } from "@/shared/utils/confirmBy";
 
 type AppointmentStatus = "confirmed" | "pending" | "completed" | "cancelled" | "expired";
 
@@ -23,6 +24,8 @@ interface DisplayAppointment {
     rawStartTime: string;
     opensAt?: string;
     closesAt?: string;
+    confirmBy?: string | null;
+    bookedBy?: 'patient' | 'doctor';
     rawEndTime: string;
     time: string;
     status: AppointmentStatus;
@@ -63,6 +66,8 @@ function mapToDisplay(appt: Appointment): DisplayAppointment {
         rawStartTime: appt.startTime,
         opensAt: appt.opensAt,
         closesAt: appt.closesAt,
+        confirmBy: appt.confirmBy,
+        bookedBy: appt.bookedBy,
         rawEndTime: appt.endTime,
         time: `${to12h(appt.startTime)} – ${to12h(appt.endTime)}`,
         status: appt.status as AppointmentStatus,
@@ -360,6 +365,9 @@ function DoctorAppointments() {
                                     <div>
                                         <p className="text-sm font-bold font-poppins text-neutral-900">{appt.patient}</p>
                                         <p className="text-xs font-poppins text-neutral-500 capitalize">{appt.type}</p>
+                                        {appt.status === "pending" && doctorConfirmHint(appt.confirmBy) && (
+                                            <p className="text-xs font-poppins font-semibold text-yellow-700 mt-0.5">{doctorConfirmHint(appt.confirmBy)}</p>
+                                        )}
                                         {appt.notes && (
                                             <p className="text-xs font-poppins text-neutral-400 italic mt-0.5">{appt.notes}</p>
                                         )}

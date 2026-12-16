@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,7 +10,7 @@ import { useBookAppointment } from "@/features/appointments/hooks/useAppointment
 import { SLOT_WINDOW_DAYS, useDoctorSlots } from "@/features/doctor/hooks/useDoctors";
 import SlotGrid from "@/shared/components/SlotGrid";
 import { apiErrorInfo, SLOT_REFRESH_CODES } from "@/shared/utils/apiError";
-import { addMinutes, toIsoDate } from "@/shared/utils/slots";
+import { addMinutes, applyLeadTime, toIsoDate } from "@/shared/utils/slots";
 
 // ---- Zod Schema ----
 const appointmentSchema = z.object({
@@ -39,6 +40,9 @@ const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frid
 function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalProps) {
     const { mutateAsync: bookAppointment, isPending: isSubmitting } = useBookAppointment();
     const [isSuccess, setIsSuccess] = useState(false);
+    // Booking rules the patient can fix themselves: too many unconfirmed requests, or already booked with this doctor.
+    const [limitNotice, setLimitNotice] = useState<{ code: string; message: string } | null>(null);
+    const navigate = useNavigate();
 
     // The server works out which slots are free (hours, existing bookings, lead time), in clinic time.
     const { data: slotsData, isLoading: isLoadingAvail, refetch: refetchSlots } = useDoctorSlots(doctor?.id ?? '', { enabled: isOpen });
@@ -64,7 +68,9 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
     const selectedDate = watch("date");
     const selectedTime = watch("time");
 
-    const currentTimeSlots = selectedDate ? slotsByDate.get(toIsoDate(selectedDate)) ?? [] : [];
+    const currentTimeSlots = selectedDate
+        ? applyLeadTime(slotsByDate.get(toIsoDate(selectedDate)) ?? [], toIsoDate(selectedDate))
+        : [];
     const hasFreeSlot = currentTimeSlots.some(sl => sl.available);
 
     // Reset time whenever the date changes
@@ -77,11 +83,13 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
     const handleClose = () => {
         reset();
         setIsSuccess(false);
+        setLimitNotice(null);
         onClose();
     };
 
     const onSubmit = async (data: AppointmentFormData) => {
         const startTime = data.time; // already 24h, straight from the server's slot list
+        setLimitNotice(null);
         try {
             await bookAppointment({
                 doctorId: doctor.id,
@@ -95,6 +103,10 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
             setTimeout(() => handleClose(), 2000);
         } catch (err: unknown) {
             const { code, message } = apiErrorInfo(err);
+            if (code === 'PENDING_REQUEST_LIMIT' || code === 'ACTIVE_APPOINTMENT_WITH_DOCTOR') {
+                setLimitNotice({ code, message: message ?? "You can't book this appointment right now." });
+                return;
+            }
             toast.error(message ?? "Failed to book appointment. Please try again.");
             if (code && SLOT_REFRESH_CODES.includes(code)) {
                 // Someone else got there first (or the time moved out of range): drop the pick and show fresh slots.
@@ -128,8 +140,8 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                                 </svg>
                             </div>
-                            <h3 className="text-xl font-bold font-archivo text-neutral-900 mb-2">Appointment Confirmed!</h3>
-                            <p className="text-neutral-500">Your appointment with Dr. {doctor.name} has been scheduled.</p>
+                            <h3 className="text-xl font-bold font-archivo text-neutral-900 mb-2">Request Sent!</h3>
+                            <p className="text-neutral-500">Your appointment with Dr. {doctor.name} has been requested. You'll be notified once the doctor confirms.</p>
                         </div>
                     ) : (
                         <form id="appointment-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -211,6 +223,20 @@ function BookAppointmentModal({ isOpen, onClose, doctor }: BookAppointmentModalP
                                     )}
                                     {errors.time && (
                                         <p className="mt-1.5 text-sm text-red-600 font-poppins">{errors.time.message}</p>
+                                    )}
+                                    {limitNotice && (
+                                        <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800 font-poppins">
+                                            <p>{limitNotice.message}</p>
+                                            <button
+                                                type="button"
+                                                onClick={() => { handleClose(); navigate('/patient/appointments'); }}
+                                                className="mt-2 font-semibold text-amber-900 underline"
+                                            >
+                                                {limitNotice.code === 'PENDING_REQUEST_LIMIT'
+                                                    ? "View my requests (cancel one)"
+                                                    : "Move your existing appointment instead"}
+                                            </button>
+                                        </div>
                                     )}
                                 </div>
                             )}

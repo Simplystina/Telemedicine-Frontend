@@ -9,6 +9,7 @@ import { useAppointmentsInfinite, useAppointmentsSummary, useCancelAppointment }
 import type { Appointment } from "@/types";
 import { isCallOpen, callHint } from "@/shared/utils/callWindow";
 import { useNow } from "@/shared/hooks/useNow";
+import { patientConfirmHint } from "@/shared/utils/confirmBy";
 
 // ---- Display Shape ----
 interface DisplayAppointment {
@@ -24,6 +25,8 @@ interface DisplayAppointment {
     rawStartTime: string;
     opensAt?: string;
     closesAt?: string;
+    confirmBy?: string | null;
+    bookedBy?: 'patient' | 'doctor';
 }
 
 function formatDate(dateStr: string): string {
@@ -90,6 +93,8 @@ function mapToDisplay(appt: Appointment): DisplayAppointment {
         rawStartTime: appt.startTime,
         opensAt: appt.opensAt,
         closesAt: appt.closesAt,
+        confirmBy: appt.confirmBy,
+        bookedBy: appt.bookedBy,
     };
 }
 
@@ -274,6 +279,14 @@ function MyAppointments() {
                                         <span className="flex items-center"><FiCalendar className="mr-1.5 text-neutral-400" /> {appointment.date}</span>
                                         <span className="flex items-center"><FiClock className="mr-1.5 text-neutral-400" /> {appointment.time}</span>
                                     </div>
+                                    {(appointment.status === 'Pending' || appointment.status === 'Rescheduled') && (
+                                        <p className="font-poppins text-xs text-yellow-700 mt-2">
+                                            {patientConfirmHint(appointment.doctorName, appointment.confirmBy)}
+                                        </p>
+                                    )}
+                                    {appointment.bookedBy === 'doctor' && (
+                                        <p className="font-poppins text-xs text-primary-600 mt-1">Scheduled by your doctor</p>
+                                    )}
                                 </div>
                             </div>
 

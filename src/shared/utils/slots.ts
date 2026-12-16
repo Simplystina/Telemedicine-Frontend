@@ -45,6 +45,28 @@ export function getSlotsForDay(slots: AvailabilitySlot[], dayOfWeek: number): st
         });
 }
 
+/** Patients can't book a start time sooner than this, so the doctor has time to confirm. */
+export const MIN_BOOKING_LEAD_HOURS = 3;
+
+/**
+ * Marks slots that start less than MIN_BOOKING_LEAD_HOURS from now as unavailable ("too_soon").
+ * The server is the source of truth; this makes the rule hold even if the server's lead time is shorter.
+ */
+export function applyLeadTime<T extends { startTime: string; available: boolean; reason?: string }>(
+    slots: T[],
+    isoDate: string,
+    now: number = Date.now(),
+): T[] {
+    const earliest = now + MIN_BOOKING_LEAD_HOURS * 60 * 60 * 1000;
+    return slots.map((sl) => {
+        if (!sl.available) return sl;
+        const [y, mo, d] = isoDate.split('-').map(Number);
+        const [h, m] = sl.startTime.split(':').map(Number);
+        const start = new Date(y, mo - 1, d, h, m).getTime();
+        return start < earliest ? { ...sl, available: false, reason: 'too_soon' } : sl;
+    });
+}
+
 /** Local calendar date as YYYY-MM-DD (matches the server's clinic-date strings for the user's own day). */
 export function toIsoDate(d: Date): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

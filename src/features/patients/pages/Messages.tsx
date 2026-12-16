@@ -6,6 +6,7 @@ import { useMessagingSocket } from "@/features/messages/hooks/useMessagingSocket
 import { useMySessionStatus } from "@/features/messages/hooks/useChatSessions";
 import { messagesApi } from "@/features/messages/api/messagesApi";
 import { useAppointments } from "@/features/appointments/hooks/useAppointments";
+import type { ChatBlocked } from "@/features/messages/context/SocketContext";
 import type { Message } from "@/types";
 
 
@@ -19,6 +20,19 @@ function formatMsgTime(iso: string): string {
     return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 }
 
+/** What to show in place of the message box when chat is closed. */
+function lockedMessage(block: ChatBlocked | null): string {
+    if (!block) return "Chat is available from 1 hour before your appointment until 1 hour after it ends.";
+    if (!block.opensAt) return "Book an appointment to chat";
+    const opens = new Date(block.opensAt);
+    if (opens.getTime() > Date.now()) {
+        const sameDay = opens.toDateString() === new Date().toDateString();
+        const time = opens.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        return `Chat opens at ${sameDay ? time : `${opens.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`}`;
+    }
+    return "Chat is closed for this appointment";
+}
+
 function getInitials(name: string): string {
     return name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
 }
@@ -28,6 +42,7 @@ function Messages() {
     const [messageInput, setMessageInput] = useState("");
     const [search, setSearch] = useState("");
     const [sessionOpen, setSessionOpen] = useState(false);
+    const [chatBlock, setChatBlock] = useState<ChatBlocked | null>(null);
     const [unread, setUnread] = useState<Record<string, number>>({});
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const activeContactIdRef = useRef<string | null>(null);
@@ -83,9 +98,16 @@ function Messages() {
     // Real-time session unlock/lock via socket
     const handleSessionChange = useCallback((isOpen: boolean) => {
         setSessionOpen(isOpen);
+        if (isOpen) setChatBlock(null);
     }, []);
 
-    const { sendMessage } = useMessagingSocket(handleNewMessage, handleSessionChange);
+    // The server refused a send because the chat window is closed: lock the box and say when it opens.
+    const handleChatBlocked = useCallback((b: ChatBlocked) => {
+        setChatBlock(b);
+        setSessionOpen(false);
+    }, []);
+
+    const { sendMessage } = useMessagingSocket(handleNewMessage, handleSessionChange, handleChatBlocked);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -259,7 +281,7 @@ function Messages() {
                                 ) : (
                                     <div className="flex items-center justify-center gap-2 py-3 text-sm font-poppins text-neutral-400">
                                         <FiLock className="w-4 h-4 shrink-0" />
-                                        <span>Chat is available during your appointment or when your doctor starts a session.</span>
+                                        <span>{lockedMessage(chatBlock)}</span>
                                     </div>
                                 )}
                             </div>

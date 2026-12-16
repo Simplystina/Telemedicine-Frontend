@@ -4,7 +4,7 @@ import { to12h } from "@/shared/utils/slots";
 
 const REASON_HINT: Record<SlotUnavailableReason, string> = {
     past: "This time has already passed",
-    too_soon: "Too close to the start time to book",
+    too_soon: "Bookings need at least 3 hours' notice",
     booked: "Already booked",
     patient_busy: "Patient has another appointment at this time",
 };

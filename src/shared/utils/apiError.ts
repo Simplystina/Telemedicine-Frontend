@@ -3,6 +3,8 @@ export interface ApiErrorInfo {
     status?: number;
     code?: string;
     message?: string;
+    /** Extra fields the server adds to some errors (appointmentId, appointmentIds, earliestStart, opensAt...). */
+    data?: Record<string, unknown>;
 }
 
 export function apiErrorInfo(error: unknown): ApiErrorInfo {
@@ -12,6 +14,7 @@ export function apiErrorInfo(error: unknown): ApiErrorInfo {
         status: res?.status,
         code: res?.data?.code,
         message: Array.isArray(raw) ? raw.join(' ') : raw,
+        data: res?.data as Record<string, unknown> | undefined,
     };
 }
 

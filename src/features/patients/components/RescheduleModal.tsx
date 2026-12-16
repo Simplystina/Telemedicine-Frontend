@@ -8,7 +8,7 @@ import FormDatePicker from "@/features/auth/components/FormDatePicker";
 import { SLOT_WINDOW_DAYS, useDoctorSlots } from "@/features/doctor/hooks/useDoctors";
 import SlotGrid from "@/shared/components/SlotGrid";
 import { apiErrorInfo, SLOT_REFRESH_CODES } from "@/shared/utils/apiError";
-import { addMinutes, toIsoDate } from "@/shared/utils/slots";
+import { addMinutes, applyLeadTime, toIsoDate } from "@/shared/utils/slots";
 import { useUpdateAppointment } from "@/features/appointments/hooks/useAppointments";
 import { toast } from "react-hot-toast";
 
@@ -67,7 +67,9 @@ function RescheduleModal({ isOpen, onClose, appointment }: RescheduleModalProps)
     const slotMinutes = slotsData?.slotMinutes ?? 30;
     const lastBookableDate = new Date();
     lastBookableDate.setDate(lastBookableDate.getDate() + SLOT_WINDOW_DAYS);
-    const currentTimeSlots = selectedDate ? slotsByDate.get(toIsoDate(selectedDate)) ?? [] : [];
+    const currentTimeSlots = selectedDate
+        ? applyLeadTime(slotsByDate.get(toIsoDate(selectedDate)) ?? [], toIsoDate(selectedDate))
+        : [];
     const hasFreeSlot = currentTimeSlots.some(sl => sl.available);
 
     // A new date means the previously picked time may not exist that day.

@@ -54,6 +54,7 @@ const DoctorEarnings         = lazy(() => import("@/features/doctor/pages/Doctor
 const DoctorProfile          = lazy(() => import("@/features/doctor/pages/DoctorProfile"));
 const NotificationsPage      = lazy(() => import("@/features/notifications/pages/NotificationsPage"));
 const OpenNotification       = lazy(() => import("@/features/notifications/pages/OpenNotificationPage"));
+const EmailLink              = lazy(() => import("@/features/notifications/pages/EmailLinkPage"));
 const DoctorVideoCallRoom    = lazy(() => import("@/features/doctor/pages/DoctorVideoCallRoom"));
 const DoctorPendingNotes     = lazy(() => import("@/features/doctor/pages/DoctorPendingNotes"));
 const DoctorLabs             = lazy(() => import("@/features/doctor/pages/DoctorLabs"));
@@ -130,6 +131,11 @@ function App() {
               {/* Where push-notification taps land (needs a signed-in patient or doctor) */}
               <Route element={<ProtectedRoute allowedRoles={['patient', 'doctor']} />}>
                 <Route path="/open-notification" element={<OpenNotification />} />
+                {/* Links used in emails */}
+                <Route path="/appointments/:id" element={<EmailLink target="appointment" />} />
+                <Route path="/doctors" element={<EmailLink target="doctors" />} />
+                <Route path="/doctors/:id" element={<EmailLink target="doctor" />} />
+                <Route path="/settings/notifications" element={<EmailLink target="notification-settings" />} />
               </Route>
 
               {/* Patient Routes */}

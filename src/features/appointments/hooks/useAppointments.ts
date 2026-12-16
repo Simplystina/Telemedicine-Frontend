@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import { appointmentApi } from "../api/appointmentApi";
+import { apiErrorInfo } from "@/shared/utils/apiError";
 import type {
     AppointmentsPageParams,
     AppointmentsQueryParams,
@@ -84,6 +85,12 @@ export const useConfirmAppointment = () => {
             queryClient.invalidateQueries({ queryKey: ['appointments'] });
             queryClient.invalidateQueries({ queryKey: ['appointment', updated.id] });
             toast.success('Appointment confirmed!');
+        },
+        onError: (err) => {
+            // Past the deadline the server has already expired it (409 APPOINTMENT_EXPIRED): say so and refresh the list.
+            const { code, message } = apiErrorInfo(err);
+            toast.error(message ?? 'Could not confirm this appointment.');
+            if (code === 'APPOINTMENT_EXPIRED') queryClient.invalidateQueries({ queryKey: ['appointments'] });
         },
     });
 };

@@ -205,6 +205,10 @@ export interface Appointment {
     /** The call window, set by the server (ISO timestamps). The Join button follows these, not the device clock. */
     opensAt?: string;
     closesAt?: string;
+    /** Deadline for the doctor to confirm (ISO, 2h before start). Set while pending/rescheduled, otherwise null. */
+    confirmBy?: string | null;
+    /** Who made the booking. A doctor-booked follow-up is confirmed straight away. */
+    bookedBy?: 'patient' | 'doctor';
     createdAt: string;
     doctor?: AppointmentDoctor;
     patient?: AppointmentPatient;
